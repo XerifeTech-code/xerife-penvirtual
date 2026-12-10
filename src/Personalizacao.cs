@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -457,7 +457,7 @@ foreach ($f in $Documento.unattend.Extensions.File) {
         {
             var sb = new StringBuilder();
             sb.AppendLine("# Xerife PenVirtual - roda como SYSTEM na fase 'specialize' (antes da tela de boas-vindas)");
-            sb.AppendLine("$ErrorActionPreference = 'Continue'");
+            sb.AppendLine("$ErrorActionPreference = 'Continue'"); sb.AppendLine("try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}");
             sb.AppendLine("$destino = Join-Path $env:WINDIR 'Setup\\Scripts\\Xerife'");
             sb.AppendLine("New-Item -ItemType Directory -Force -Path $destino | Out-Null");
             sb.AppendLine("Start-Transcript -Path (Join-Path $destino 'especializar.log') -Append | Out-Null");
@@ -506,7 +506,7 @@ Write-Output ('conta criada: ' + $u)
         {
             var sb = new StringBuilder();
             sb.AppendLine("# Xerife PenVirtual - roda no primeiro login (como administrador)");
-            sb.AppendLine("$ErrorActionPreference = 'Continue'");
+            sb.AppendLine("$ErrorActionPreference = 'Continue'"); sb.AppendLine("try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}");
             sb.AppendLine("$pasta = Join-Path $env:WINDIR 'Setup\\Scripts\\Xerife'");
             sb.AppendLine("if (-not (Test-Path $pasta)) { $pasta = Split-Path -Parent $MyInvocation.MyCommand.Path }");
             sb.AppendLine("Start-Transcript -Path (Join-Path $env:TEMP 'xerife-primeiro-logon.log') -Append | Out-Null");
