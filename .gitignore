@@ -1,0 +1,11 @@
+# compilados
+src/bin/
+src/obj/
+testes/bin/
+testes/obj/
+dist/
+
+# pacotes do site e artigo (gerados à parte)
+plugins-site/
+artigo/
+*.log

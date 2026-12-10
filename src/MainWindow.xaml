@@ -1,0 +1,853 @@
+<Window x:Class="PenVirtual.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Xerife PenVirtual" Width="1180" Height="760" MinWidth="1060" MinHeight="700"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" ResizeMode="CanResizeWithGrip" FontFamily="Segoe UI" FontSize="13"
+        Foreground="#E8EEF7" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <Window.Resources>
+        <SolidColorBrush x:Key="Fundo" Color="#0A0E14"/>
+        <SolidColorBrush x:Key="Painel" Color="#0F1520"/>
+        <SolidColorBrush x:Key="Cartao" Color="#141B29"/>
+        <SolidColorBrush x:Key="Borda" Color="#22304A"/>
+        <SolidColorBrush x:Key="Verde" Color="#00E676"/>
+        <SolidColorBrush x:Key="Ciano" Color="#00D4FF"/>
+        <SolidColorBrush x:Key="Apagado" Color="#8A97AD"/>
+        <SolidColorBrush x:Key="Amarelo" Color="#FFB020"/>
+        <SolidColorBrush x:Key="Vermelho" Color="#FF5370"/>
+        <LinearGradientBrush x:Key="GradNeon" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#00E676" Offset="0"/>
+            <GradientStop Color="#00D4FF" Offset="1"/>
+        </LinearGradientBrush>
+
+        <Style x:Key="Titulo" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Style>
+        <Style x:Key="Sub" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Apagado}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="CartaoB" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Cartao}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Borda}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="18"/>
+        </Style>
+
+        <!-- Botão principal -->
+        <Style x:Key="BtnPrim" TargetType="Button">
+            <Setter Property="Foreground" Value="#06110B"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="22,12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" CornerRadius="11" Background="{StaticResource GradNeon}" Padding="{TemplateBinding Padding}">
+                            <Border.Effect><DropShadowEffect Color="#00E676" BlurRadius="18" ShadowDepth="0" Opacity="0.35"/></Border.Effect>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.88"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.7"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.3"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="BtnSec" TargetType="Button">
+            <Setter Property="Foreground" Value="#E8EEF7"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="18,10"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" CornerRadius="10" Background="#1A2336" BorderBrush="#2C3B58" BorderThickness="1" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#00D4FF"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.35"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="BtnPerigo" TargetType="Button" BasedOn="{StaticResource BtnSec}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" CornerRadius="11" Background="#3A1420" BorderBrush="#FF5370" BorderThickness="1" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#55192B"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.35"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="BtnJanela" TargetType="Button">
+            <Setter Property="Width" Value="46"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Foreground" Value="#AAB6CB"/>
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="Transparent" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#1E2940"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="BtnLink" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Ciano}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Menu lateral -->
+        <Style x:Key="Nav" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#AAB6CB"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,3"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="b" CornerRadius="10" Padding="14,11" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#151D2C"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#10261E"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="#1F6B48"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Abas internas -->
+        <Style x:Key="Aba" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#AAB6CB"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="b" CornerRadius="9" Padding="16,8" Background="#141B29" BorderBrush="#22304A" BorderThickness="1">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#0E2C21"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="#00E676"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Chave liga/desliga -->
+        <Style x:Key="Chave" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#E8EEF7"/>
+            <Setter Property="Margin" Value="0,6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Grid Background="Transparent">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <Border x:Name="trilho" Width="40" Height="22" CornerRadius="11" Background="#26324A" VerticalAlignment="Top" Margin="0,1,12,0">
+                                <Ellipse x:Name="bola" Width="16" Height="16" Fill="#8A97AD" HorizontalAlignment="Left" Margin="3,0"/>
+                            </Border>
+                            <ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="trilho" Property="Background" Value="#00B85E"/>
+                                <Setter TargetName="bola" Property="Fill" Value="#FFFFFF"/>
+                                <Setter TargetName="bola" Property="HorizontalAlignment" Value="Right"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Caixinha de marcar (cartão) -->
+        <Style x:Key="Marca" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#E8EEF7"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="b" CornerRadius="10" Background="#121927" BorderBrush="#22304A" BorderThickness="1" Padding="12,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                <Border x:Name="cx" Width="20" Height="20" CornerRadius="6" BorderThickness="2" BorderBrush="#3A4A68" VerticalAlignment="Top" Margin="0,1,11,0">
+                                    <TextBlock x:Name="v" Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="#06110B" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Hidden"/>
+                                </Border>
+                                <ContentPresenter Grid.Column="1"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#2F4A6E"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="#00B85E"/>
+                                <Setter TargetName="b" Property="Background" Value="#0D2219"/>
+                                <Setter TargetName="cx" Property="Background" Value="#00E676"/>
+                                <Setter TargetName="cx" Property="BorderBrush" Value="#00E676"/>
+                                <Setter TargetName="v" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Campo" TargetType="TextBox">
+            <Setter Property="Background" Value="#0D131E"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#2A3956"/>
+            <Setter Property="CaretBrush" Value="#00E676"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="b" CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#00E676"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="CampoSenha" TargetType="PasswordBox">
+            <Setter Property="Background" Value="#0D131E"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="CaretBrush" Value="#00E676"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="PasswordBox">
+                        <Border x:Name="b" CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="#2A3956" BorderThickness="1">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#00E676"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Seletor (ComboBox) escuro -->
+        <Style x:Key="Seletor" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="tb" Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="b" CornerRadius="9" Background="#0D131E" BorderBrush="#2A3956" BorderThickness="1">
+                                            <TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="#8A97AD" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#00D4FF"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter IsHitTestVisible="False" Margin="12,9,32,9" VerticalAlignment="Center"
+                                              Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+                            <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
+                                <Border Background="#121A28" BorderBrush="#2A3956" BorderThickness="1" CornerRadius="9" Margin="0,4,0,0"
+                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="320">
+                                    <ScrollViewer><ItemsPresenter/></ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="Foreground" Value="#E8EEF7"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ComboBoxItem">
+                                    <Border x:Name="b" Padding="12,9" Background="Transparent"><ContentPresenter/></Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="b" Property="Background" Value="#1C2A42"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.Thumb>
+                                <Thumb>
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#2A3956" Margin="1"/></ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Barra" TargetType="ProgressBar">
+            <Setter Property="Height" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border x:Name="PART_Track" CornerRadius="6" Background="#1A2336"/>
+                            <Border x:Name="PART_Indicator" CornerRadius="6" HorizontalAlignment="Left" Background="{StaticResource GradNeon}">
+                                <Border.Effect><DropShadowEffect Color="#00E676" BlurRadius="12" ShadowDepth="0" Opacity="0.6"/></Border.Effect>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Rotulo" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#AAB6CB"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="{StaticResource Fundo}" CornerRadius="16" BorderBrush="#1F2B42" BorderThickness="1" ClipToBounds="True">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="54"/>
+                <RowDefinition/>
+            </Grid.RowDefinitions>
+
+            <!-- ======= barra de título ======= -->
+            <Grid x:Name="BarraTitulo" Background="#0C111A">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
+                    <Image x:Name="LogoImg" Width="28" Height="28" Margin="0,0,10,0"/>
+                    <TextBlock Text="Xerife " FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <TextBlock Text="PenVirtual" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Foreground="{StaticResource GradNeon}"/>
+                    <Border CornerRadius="6" Background="#16202F" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtVersao" Text="v1.0" FontSize="11" Foreground="#8A97AD"/>
+                    </Border>
+                    <Border x:Name="SeloSimulacao" CornerRadius="6" Background="#3A2A08" BorderBrush="#FFB020" BorderThickness="1" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                        <TextBlock Text="MODO SIMULAÇÃO • nada é alterado" FontSize="11" FontWeight="Bold" Foreground="#FFB020"/>
+                    </Border>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,10,0" VerticalAlignment="Center">
+                    <Button x:Name="BtnMin" Style="{StaticResource BtnJanela}" Content="&#xE921;"/>
+                    <Button x:Name="BtnMax" Style="{StaticResource BtnJanela}" Content="&#xE922;"/>
+                    <Button x:Name="BtnFechar" Style="{StaticResource BtnJanela}" Content="&#xE8BB;"/>
+                </StackPanel>
+            </Grid>
+
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="230"/>
+                    <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+
+                <!-- ======= menu lateral ======= -->
+                <Border Background="{StaticResource Painel}" BorderBrush="#18223A" BorderThickness="0,0,1,0">
+                    <DockPanel Margin="14,16,14,14">
+                        <StackPanel DockPanel.Dock="Bottom">
+                            <Border CornerRadius="10" Background="#141B29" BorderBrush="#22304A" BorderThickness="1" Padding="12,10" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <CheckBox x:Name="ChkSimulacao" Style="{StaticResource Chave}" Margin="0">
+                                        <TextBlock Text="Modo simulação" FontWeight="SemiBold"/>
+                                    </CheckBox>
+                                    <TextBlock Text="Testa tudo sem mexer no disco." Style="{StaticResource Sub}" FontSize="11" Margin="52,2,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock HorizontalAlignment="Center" FontSize="11" Foreground="#5F6B80">
+                                Criado por <Run Text="Xerife Tech" Foreground="#00E676" FontWeight="SemiBold"/>
+                            </TextBlock>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="MENU" FontSize="11" FontWeight="Bold" Foreground="#5F6B80" Margin="6,0,0,8"/>
+                            <RadioButton x:Name="NavCriar" Style="{StaticResource Nav}" GroupName="nav" IsChecked="True">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE88E;" FontFamily="Segoe MDL2 Assets" Margin="0,2,12,0" Foreground="#00E676"/><TextBlock Text="Criar pendrive virtual"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavPersonalizar" Style="{StaticResource Nav}" GroupName="nav">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Margin="0,2,12,0" Foreground="#00D4FF"/><TextBlock Text="Personalizar instalação"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavProgresso" Style="{StaticResource Nav}" GroupName="nav" Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Margin="0,2,12,0" Foreground="#00E676"/><TextBlock Text="Progresso"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavRemover" Style="{StaticResource Nav}" GroupName="nav">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" Margin="0,2,12,0" Foreground="#FF5370"/><TextBlock Text="Remover pendrive"/></StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavAjuda" Style="{StaticResource Nav}" GroupName="nav">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE897;" FontFamily="Segoe MDL2 Assets" Margin="0,2,12,0" Foreground="#AAB6CB"/><TextBlock Text="Como funciona"/></StackPanel>
+                            </RadioButton>
+
+                            <Border x:Name="CartaoExistente" CornerRadius="10" Background="#10261E" BorderBrush="#1F6B48" BorderThickness="1" Padding="12,10" Margin="0,18,0,0" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock Text="PENDRIVE VIRTUAL NESTE PC" FontSize="10" FontWeight="Bold" Foreground="#00E676"/>
+                                    <TextBlock x:Name="TxtExistenteLateral" Text="" TextWrapping="Wrap" Margin="0,4,0,0" FontSize="12"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- ======= conteúdo ======= -->
+                <Grid Grid.Column="1" Margin="26,20,26,16">
+
+                    <!-- ================= PÁGINA CRIAR ================= -->
+                    <Grid x:Name="PagCriar">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Titulo}" Text="Instale o Windows sem pendrive"/>
+                            <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" FontSize="14" Text="Escolha a ISO e a ferramenta cria um pendrive de instalação virtual dentro do seu próprio disco. Depois é só reiniciar."/>
+                        </StackPanel>
+                        <!-- passos -->
+                        <Grid Grid.Row="1" Margin="0,16,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="Passo1" Grid.Column="0" CornerRadius="10" Background="#0E2C21" BorderBrush="#00E676" BorderThickness="1" Padding="12,8" Margin="0,0,8,0">
+                                <TextBlock><Run Text="1 " Foreground="#00E676" FontWeight="Bold"/><Run Text="Escolher a ISO"/></TextBlock>
+                            </Border>
+                            <Border x:Name="Passo2" Grid.Column="1" CornerRadius="10" Background="#141B29" BorderBrush="#22304A" BorderThickness="1" Padding="12,8" Margin="0,0,8,0">
+                                <TextBlock><Run Text="2 " Foreground="#00E676" FontWeight="Bold"/><Run Text="Personalizar"/></TextBlock>
+                            </Border>
+                            <Border x:Name="Passo3" Grid.Column="2" CornerRadius="10" Background="#141B29" BorderBrush="#22304A" BorderThickness="1" Padding="12,8" Margin="0,0,8,0">
+                                <TextBlock><Run Text="3 " Foreground="#00E676" FontWeight="Bold"/><Run Text="Criar pendrive virtual"/></TextBlock>
+                            </Border>
+                            <Border x:Name="Passo4" Grid.Column="3" CornerRadius="10" Background="#141B29" BorderBrush="#22304A" BorderThickness="1" Padding="12,8">
+                                <TextBlock><Run Text="4 " Foreground="#00E676" FontWeight="Bold"/><Run Text="Reiniciar e instalar"/></TextBlock>
+                            </Border>
+                        </Grid>
+
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.05*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <!-- ISO -->
+                            <Border x:Name="ZonaIso" Style="{StaticResource CartaoB}" AllowDrop="True" Cursor="Hand">
+                                <Grid>
+                                    <StackPanel x:Name="IsoVazia" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <Border Width="78" Height="78" CornerRadius="39" Background="#0E2C21" HorizontalAlignment="Center">
+                                            <TextBlock Text="&#xE958;" FontFamily="Segoe MDL2 Assets" FontSize="34" Foreground="#00E676" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Text="Arraste a ISO do Windows aqui" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,4"/>
+                                        <TextBlock Text="ou clique para escolher o arquivo" Style="{StaticResource Sub}" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="Windows 10 ou 11 • 64 bits" Foreground="#5F6B80" FontSize="11" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                                    </StackPanel>
+                                    <Grid x:Name="IsoCarregando" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <StackPanel>
+                                            <TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" FontSize="30" Foreground="#00D4FF" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                                <TextBlock.RenderTransform><RotateTransform x:Name="GiroIso"/></TextBlock.RenderTransform>
+                                            </TextBlock>
+                                            <TextBlock Text="Abrindo a ISO..." Margin="0,12,0,0" HorizontalAlignment="Center" Style="{StaticResource Sub}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <DockPanel x:Name="IsoCheia" Visibility="Collapsed">
+                                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                                            <Border Width="56" Height="56" CornerRadius="14" Background="#0E2C21">
+                                                <TextBlock x:Name="IsoIcone" Text="&#xE782;" FontFamily="Segoe MDL2 Assets" FontSize="26" Foreground="#00E676" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock x:Name="IsoTitulo" Text="Windows 11 24H2" FontSize="20" FontWeight="Bold"/>
+                                                <TextBlock x:Name="IsoArquivo" Text="arquivo.iso" Style="{StaticResource Sub}" TextTrimming="CharacterEllipsis" MaxWidth="330"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <Button x:Name="BtnTrocarIso" DockPanel.Dock="Bottom" Style="{StaticResource BtnSec}" HorizontalAlignment="Left" Content="Trocar ISO"/>
+                                        <StackPanel Margin="0,16,0,12">
+                                            <WrapPanel x:Name="IsoChips"/>
+                                            <TextBlock x:Name="IsoProblema" Foreground="#FF5370" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Grid>
+                            </Border>
+                            <!-- unidade -->
+                            <Border Grid.Column="2" Style="{StaticResource CartaoB}">
+                                <StackPanel>
+                                    <TextBlock Text="De onde tirar o espaço" FontSize="16" FontWeight="SemiBold"/>
+                                    <TextBlock Style="{StaticResource Sub}" Margin="0,2,0,12" Text="O espaço vira o pendrive virtual. O resto continua igual."/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition Width="130"/></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource Rotulo}" Text="UNIDADE"/>
+                                            <ComboBox x:Name="CbUnidade" Style="{StaticResource Seletor}" Height="40"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Style="{StaticResource Rotulo}" Text="TAMANHO"/>
+                                            <ComboBox x:Name="CbTamanho" Style="{StaticResource Seletor}" Height="40"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <!-- barra do disco -->
+                                    <TextBlock x:Name="TxtDiscoNome" Style="{StaticResource Rotulo}" Margin="0,16,0,6" Text="DISCO"/>
+                                    <Grid x:Name="BarraDisco" Height="34">
+                                        <Border CornerRadius="8" Background="#1A2336"/>
+                                        <Grid Margin="0" x:Name="BarraDiscoPartes" ClipToBounds="True">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition x:Name="ColUsado" Width="5*"/>
+                                                <ColumnDefinition x:Name="ColLivre" Width="4*"/>
+                                                <ColumnDefinition x:Name="ColPen" Width="1*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border CornerRadius="8,0,0,8" Background="#2D7DFF"/>
+                                            <Border Grid.Column="1" Background="#243250"/>
+                                            <Border Grid.Column="2" CornerRadius="0,8,8,0" Background="{StaticResource GradNeon}">
+                                                <TextBlock Text="&#xE88E;" FontFamily="Segoe MDL2 Assets" Foreground="#06110B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </Grid>
+                                    </Grid>
+                                    <WrapPanel Margin="0,8,0,0">
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="9" Height="9" Fill="#2D7DFF" Margin="0,0,6,0"/><TextBlock x:Name="LegUsado" Text="Usado" FontSize="12" Foreground="#AAB6CB"/></StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="9" Height="9" Fill="#3A4D75" Margin="0,0,6,0"/><TextBlock x:Name="LegLivre" Text="Livre" FontSize="12" Foreground="#AAB6CB"/></StackPanel>
+                                        <StackPanel Orientation="Horizontal"><Ellipse Width="9" Height="9" Fill="#00E676" Margin="0,0,6,0"/><TextBlock x:Name="LegPen" Text="Pendrive virtual" FontSize="12" Foreground="#AAB6CB"/></StackPanel>
+                                    </WrapPanel>
+                                    <WrapPanel x:Name="DiscoChips" Margin="0,12,0,0"/>
+                                    <TextBlock x:Name="TxtDiscoStatus" Style="{StaticResource Sub}" Margin="0,6,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Grid Grid.Row="3" Margin="0,14,0,0">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button x:Name="BtnCriarDireto" Style="{StaticResource BtnSec}" Content="Criar sem personalizar" Margin="0,0,10,0"/>
+                                    <Button x:Name="BtnProximo" Style="{StaticResource BtnPrim}">
+                                        <StackPanel Orientation="Horizontal"><TextBlock Text="Próximo: personalizar"/><TextBlock Text="  &#xE72A;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" FontSize="12"/></StackPanel>
+                                    </Button>
+                                </StackPanel>
+                                <TextBlock x:Name="TxtAvisoCriar" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="#FFB020" Margin="0,0,16,0"/>
+                            </DockPanel>
+                            <Border x:Name="AnuncioRodape" Grid.Row="1" Margin="0,12,0,0" HorizontalAlignment="Center" Visibility="Collapsed" Tag="728x90"/>
+                        </Grid>
+                    </Grid>
+
+                    <!-- ================= PÁGINA PERSONALIZAR ================= -->
+                    <Grid x:Name="PagPersonalizar" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <DockPanel>
+                                <CheckBox x:Name="ChkPersonalizar" DockPanel.Dock="Right" Style="{StaticResource Chave}" IsChecked="True" VerticalAlignment="Center">
+                                    <TextBlock Text="Usar instalação personalizada" FontWeight="SemiBold"/>
+                                </CheckBox>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Titulo}" Text="Personalizar a instalação"/>
+                                    <TextBlock Style="{StaticResource Sub}" Margin="0,4,16,0" Text="Vira um arquivo de resposta (autounattend.xml) dentro do pendrive virtual: o Windows instala já do seu jeito."/>
+                                </StackPanel>
+                            </DockPanel>
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,14,0,12">
+                                <RadioButton x:Name="AbaInstalacao" Style="{StaticResource Aba}" GroupName="aba" IsChecked="True" Content="Conta e instalação"/>
+                                <RadioButton x:Name="AbaOtimizacoes" Style="{StaticResource Aba}" GroupName="aba" Content="Otimizações"/>
+                                <RadioButton x:Name="AbaProgramas" Style="{StaticResource Aba}" GroupName="aba" Content="Programas (winget)"/>
+                            </StackPanel>
+
+                            <Grid Grid.Row="2" x:Name="AreaPersonalizar">
+                                <!-- aba conta -->
+                                <ScrollViewer x:Name="PainelInstalacao" VerticalScrollBarVisibility="Auto">
+                                    <Grid Margin="0,0,8,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource CartaoB}" VerticalAlignment="Top">
+                                            <StackPanel>
+                                                <TextBlock Text="Conta local" FontSize="16" FontWeight="SemiBold"/>
+                                                <TextBlock Style="{StaticResource Sub}" Margin="0,2,0,14" Text="Sem conta Microsoft e sem e-mail. A conta é criada sozinha como administrador."/>
+                                                <TextBlock Style="{StaticResource Rotulo}" Text="NOME DO USUÁRIO"/>
+                                                <TextBox x:Name="TxtUsuario" Style="{StaticResource Campo}" MaxLength="20"/>
+                                                <TextBlock Style="{StaticResource Rotulo}" Text="SENHA (pode deixar em branco)" Margin="0,12,0,6"/>
+                                                <PasswordBox x:Name="TxtSenha" Style="{StaticResource CampoSenha}"/>
+                                                <TextBlock Style="{StaticResource Rotulo}" Text="NOME DO PC (opcional)" Margin="0,12,0,6"/>
+                                                <TextBox x:Name="TxtNomePc" Style="{StaticResource Campo}" MaxLength="15"/>
+                                                <TextBlock Style="{StaticResource Rotulo}" Text="EDIÇÃO DO WINDOWS" Margin="0,12,0,6"/>
+                                                <ComboBox x:Name="CbEdicao" Style="{StaticResource Seletor}" Height="40"/>
+                                                <TextBlock x:Name="TxtErroConta" Foreground="#FF5370" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="2" Style="{StaticResource CartaoB}" VerticalAlignment="Top">
+                                            <StackPanel>
+                                                <TextBlock Text="Pular etapas" FontSize="16" FontWeight="SemiBold"/>
+                                                <TextBlock Style="{StaticResource Sub}" Margin="0,2,0,10" Text="Instalação mais rápida, com menos perguntas."/>
+                                                <CheckBox x:Name="ChkRequisitos" Style="{StaticResource Chave}">
+                                                    <StackPanel><TextBlock Text="Pular requisitos do Windows 11" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Sub}" FontSize="12" Text="Instala mesmo sem TPM 2.0, Secure Boot, 4 GB de RAM ou processador da lista."/></StackPanel>
+                                                </CheckBox>
+                                                <CheckBox x:Name="ChkSemInternet" Style="{StaticResource Chave}">
+                                                    <StackPanel><TextBlock Text="Não exigir internet na instalação" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Sub}" FontSize="12" Text="Pula a tela de Wi-Fi e a obrigação de conectar."/></StackPanel>
+                                                </CheckBox>
+                                                <CheckBox x:Name="ChkPrivacidade" Style="{StaticResource Chave}">
+                                                    <StackPanel><TextBlock Text="Pular telas de privacidade e licença" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Sub}" FontSize="12" Text="Aceita a licença e desliga localização, diagnóstico e anúncios personalizados."/></StackPanel>
+                                                </CheckBox>
+                                                <CheckBox x:Name="ChkAutoLogin" Style="{StaticResource Chave}">
+                                                    <StackPanel><TextBlock Text="Entrar sozinho na primeira vez" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Sub}" FontSize="12" Text="Faz o primeiro login automático para terminar os ajustes."/></StackPanel>
+                                                </CheckBox>
+                                                <Border CornerRadius="9" Background="#2A2108" BorderBrush="#6B5212" BorderThickness="1" Padding="12,9" Margin="0,10,0,0">
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#FFCF6B" Text="A escolha do disco/partição continua manual na instalação, para você não apagar o pendrive virtual sem querer."/>
+                                                </Border>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </ScrollViewer>
+                                <!-- aba otimizações -->
+                                <ScrollViewer x:Name="PainelOtimizacoes" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                                    <StackPanel Margin="0,0,8,0">
+                                        <DockPanel Margin="0,0,0,10">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                <Button x:Name="BtnOtimRecomendadas" Style="{StaticResource BtnLink}" Content="Recomendadas" Margin="0,0,14,0"/>
+                                                <Button x:Name="BtnOtimNenhuma" Style="{StaticResource BtnLink}" Content="Nenhuma"/>
+                                            </StackPanel>
+                                            <TextBlock Style="{StaticResource Sub}" Text="Tudo opcional e aplicado só no Windows novo, durante a instalação."/>
+                                        </DockPanel>
+                                        <UniformGrid x:Name="GradeOtimizacoes" Columns="2"/>
+                                    </StackPanel>
+                                </ScrollViewer>
+                                <!-- aba programas -->
+                                <ScrollViewer x:Name="PainelProgramas" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                                    <StackPanel Margin="0,0,8,0">
+                                        <DockPanel Margin="0,0,0,10">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                <Button x:Name="BtnProgBasicos" Style="{StaticResource BtnLink}" Content="Básicos" Margin="0,0,14,0"/>
+                                                <Button x:Name="BtnProgNenhum" Style="{StaticResource BtnLink}" Content="Nenhum"/>
+                                            </StackPanel>
+                                            <TextBlock Style="{StaticResource Sub}" Text="No Windows novo aparece o atalho &quot;Instalar Programas&quot; na área de trabalho: um clique e instala todos pelo winget."/>
+                                        </DockPanel>
+                                        <CheckBox x:Name="ChkInstalarSozinho" Style="{StaticResource Chave}" Margin="0,0,0,12">
+                                            <StackPanel><TextBlock Text="Instalar sozinho no primeiro login" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Sub}" FontSize="12" Text="Começa assim que entrar no Windows (precisa de internet). O atalho continua lá para rodar de novo."/></StackPanel>
+                                        </CheckBox>
+                                        <UniformGrid x:Name="GradeProgramas" Columns="3"/>
+                                    </StackPanel>
+                                </ScrollViewer>
+                                <Border x:Name="CapaDesligada" Background="#D90A0E14" Visibility="Collapsed" CornerRadius="12">
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420">
+                                        <TextBlock Text="Instalação padrão" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                        <TextBlock Style="{StaticResource Sub}" TextAlignment="Center" Margin="0,6,0,0" Text="Sem arquivo de resposta: o instalador do Windows faz todas as perguntas normalmente, como num pendrive comum."/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <Border Grid.Row="3" Margin="0,14,0,0" CornerRadius="12" Background="#0F1520" BorderBrush="#22304A" BorderThickness="1" Padding="16,12">
+                                <DockPanel>
+                                    <Button x:Name="BtnCriar" DockPanel.Dock="Right" Style="{StaticResource BtnPrim}">
+                                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE88E;  " FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center"/><TextBlock Text="CRIAR PENDRIVE VIRTUAL"/></StackPanel>
+                                    </Button>
+                                    <Button x:Name="BtnVoltarCriar" DockPanel.Dock="Left" Style="{StaticResource BtnSec}" Content="Voltar" Margin="0,0,14,0"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="TxtResumo" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="TxtResumo2" Style="{StaticResource Sub}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                        <Border x:Name="AnuncioLateral" Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Top" Visibility="Collapsed" Tag="160x600"/>
+                    </Grid>
+
+                    <!-- ================= PÁGINA PROGRESSO ================= -->
+                    <Grid x:Name="PagProgresso" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition/>
+                        </Grid.RowDefinitions>
+                        <StackPanel>
+                            <TextBlock x:Name="TxtProgTitulo" Style="{StaticResource Titulo}" Text="Criando o pendrive virtual..."/>
+                            <TextBlock x:Name="TxtProgSub" Style="{StaticResource Sub}" Margin="0,4,0,0" FontSize="14" Text="Pode usar o PC normalmente. Não desligue até terminar."/>
+                        </StackPanel>
+                        <Border Grid.Row="1" Style="{StaticResource CartaoB}" Margin="0,16,0,14">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock x:Name="TxtPorcento" DockPanel.Dock="Right" FontSize="22" FontWeight="Bold" Foreground="{StaticResource GradNeon}" Text="0%"/>
+                                    <TextBlock x:Name="TxtProgDetalhe" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="#C9D3E3" Text="Preparando..."/>
+                                </DockPanel>
+                                <ProgressBar x:Name="BarraProgresso" Style="{StaticResource Barra}" Maximum="1000" Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <Border Style="{StaticResource CartaoB}" Padding="16,12">
+                                    <ItemsControl x:Name="ListaEtapas"/>
+                                </Border>
+                                <Border Grid.Row="1" Style="{StaticResource CartaoB}" Margin="0,12,0,0" Padding="4" Background="#0B1018">
+                                    <ListBox x:Name="ListaLog" Background="Transparent" BorderThickness="0" Foreground="#AAB6CB" FontFamily="Cascadia Mono, Consolas" FontSize="12"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                                </Border>
+                                <!-- concluído -->
+                                <Border x:Name="CartaoFim" Grid.Row="2" Margin="0,12,0,0" CornerRadius="14" Background="#0D2219" BorderBrush="#00E676" BorderThickness="1" Padding="18,14" Visibility="Collapsed">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                                            <Button x:Name="BtnDepois" Style="{StaticResource BtnSec}" Content="Reiniciar depois" Margin="0,0,10,0"/>
+                                            <Button x:Name="BtnReiniciar" Style="{StaticResource BtnPrim}">
+                                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE777;  " FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center"/><TextBlock Text="REINICIAR E INSTALAR"/></StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock x:Name="TxtFimTitulo" Text="Pendrive virtual pronto!" FontSize="17" FontWeight="Bold" Foreground="#00E676" TextWrapping="Wrap"/>
+                                            <TextBlock x:Name="TxtFimTexto" Style="{StaticResource Sub}" Foreground="#C9D3E3" Margin="0,3,14,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border x:Name="CartaoErro" Grid.Row="2" Margin="0,12,0,0" CornerRadius="14" Background="#2A0F17" BorderBrush="#FF5370" BorderThickness="1" Padding="18,14" Visibility="Collapsed">
+                                    <DockPanel>
+                                        <Button x:Name="BtnErroVoltar" DockPanel.Dock="Right" Style="{StaticResource BtnSec}" Content="Voltar" VerticalAlignment="Center"/>
+                                        <StackPanel>
+                                            <TextBlock x:Name="TxtErroTitulo" Text="Não deu certo" FontSize="17" FontWeight="Bold" Foreground="#FF5370"/>
+                                            <TextBlock x:Name="TxtErroTexto" Style="{StaticResource Sub}" Foreground="#E8C3CB" Margin="0,3,14,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Button x:Name="BtnCancelar" Grid.Row="2" Style="{StaticResource BtnSec}" HorizontalAlignment="Right" Margin="0,12,0,0" Content="Cancelar e desfazer"/>
+                            </Grid>
+                            <Border x:Name="AnuncioProgresso" Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Top" Visibility="Collapsed" Tag="300x250"/>
+                        </Grid>
+                    </Grid>
+
+                    <!-- ================= PÁGINA REMOVER ================= -->
+                    <Grid x:Name="PagRemover" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Titulo}" Text="Remover o pendrive virtual"/>
+                            <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" FontSize="14" Text="Depois de instalar o Windows, apague a partição do pendrive virtual e devolva o espaço para o disco principal."/>
+                        </StackPanel>
+                        <Grid Grid.Row="1" Margin="0,18,0,0">
+                            <StackPanel>
+                                <Border x:Name="CartaoNaoAchou" Style="{StaticResource CartaoB}" Padding="26">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="34" Foreground="#3A4D75" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="Nenhum pendrive virtual neste PC" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,4"/>
+                                        <TextBlock Style="{StaticResource Sub}" HorizontalAlignment="Center" Text="Não há nada para remover. Tudo limpo!"/>
+                                        <Button x:Name="BtnProcurarDeNovo" Style="{StaticResource BtnSec}" Content="Procurar de novo" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="CartaoAchou" Style="{StaticResource CartaoB}" Visibility="Collapsed">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Left" Width="64" Height="64" CornerRadius="16" Background="#0E2C21" VerticalAlignment="Top">
+                                            <TextBlock Text="&#xE88E;" FontFamily="Segoe MDL2 Assets" FontSize="28" Foreground="#00E676" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel Margin="16,0,0,0">
+                                            <TextBlock x:Name="TxtPvTitulo" Text="Pendrive virtual P:" FontSize="19" FontWeight="Bold"/>
+                                            <TextBlock x:Name="TxtPvInfo" Style="{StaticResource Sub}" Margin="0,4,0,0"/>
+                                            <TextBlock Style="{StaticResource Sub}" Margin="0,12,0,0" Foreground="#FFCF6B" Text="Os arquivos de instalação dentro dele serão apagados. Seus arquivos do C: não são tocados."/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                                <Button x:Name="BtnRemover" Style="{StaticResource BtnPerigo}" Padding="22,12">
+                                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;  " FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center"/><TextBlock Text="REMOVER E DEVOLVER O ESPAÇO" FontWeight="Bold"/></StackPanel>
+                                                </Button>
+                                                <Button x:Name="BtnAbrirPv" Style="{StaticResource BtnSec}" Content="Abrir a pasta" Margin="10,0,0,0"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border x:Name="CartaoRemovendo" Style="{StaticResource CartaoB}" Margin="0,14,0,0" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <TextBlock x:Name="TxtRemPorcento" DockPanel.Dock="Right" FontWeight="Bold" Foreground="#00E676"/>
+                                            <TextBlock x:Name="TxtRemDetalhe" Foreground="#C9D3E3"/>
+                                        </DockPanel>
+                                        <ProgressBar x:Name="BarraRemover" Style="{StaticResource Barra}" Maximum="1000" Margin="0,10,0,12"/>
+                                        <ItemsControl x:Name="ListaEtapasRemover"/>
+                                        <TextBlock x:Name="TxtRemFim" TextWrapping="Wrap" Margin="0,10,0,0" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                        <Border x:Name="AnuncioRemover" Grid.Row="2" Margin="0,12,0,0" HorizontalAlignment="Center" Visibility="Collapsed" Tag="468x60"/>
+                    </Grid>
+
+                    <!-- ================= PÁGINA AJUDA ================= -->
+                    <ScrollViewer x:Name="PagAjuda" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="0,0,10,0">
+                            <TextBlock Style="{StaticResource Titulo}" Text="Como funciona"/>
+                            <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,16" FontSize="14" Text="Um pendrive de instalação, só que dentro do seu disco."/>
+                            <UniformGrid Columns="2" x:Name="GradeAjuda"/>
+                            <Border CornerRadius="12" Background="#2A2108" BorderBrush="#6B5212" BorderThickness="1" Padding="16,12" Margin="0,6,8,0">
+                                <StackPanel>
+                                    <TextBlock Text="Muito importante na hora de instalar" FontWeight="Bold" Foreground="#FFCF6B"/>
+                                    <TextBlock TextWrapping="Wrap" Foreground="#F0DDAF" Margin="0,4,0,0" Text="Na tela &quot;Onde deseja instalar o Windows?&quot;, NÃO apague a partição chamada PENVIRTUAL-NAO-APAGAR. Ela é o pendrive virtual: se for apagada, a instalação para no meio. As outras (a do Windows antigo) você pode excluir ou formatar à vontade."/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ================= MODAL ================= -->
+                    <Grid x:Name="Modal" Visibility="Collapsed" Margin="-26,-20,-26,-16">
+                        <Border Background="#CC05080D"/>
+                        <Border x:Name="ModalCaixa" Width="560" VerticalAlignment="Center" HorizontalAlignment="Center" CornerRadius="16" Background="#121A28" BorderBrush="#2A3956" BorderThickness="1" Padding="24,22">
+                            <Border.Effect><DropShadowEffect BlurRadius="40" ShadowDepth="0" Opacity="0.6"/></Border.Effect>
+                            <StackPanel>
+                                <TextBlock x:Name="ModalTitulo" FontSize="19" FontWeight="Bold" TextWrapping="Wrap"/>
+                                <ContentControl x:Name="ModalConteudo" Margin="0,12,0,0"/>
+                                <StackPanel x:Name="ModalBotoes" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

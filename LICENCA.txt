@@ -1,0 +1,19 @@
+Xerife PenVirtual — Licença de uso
+Copyright (c) 2026 Xerife Tech · youtube.com/@xerifetech
+
+O Xerife PenVirtual é GRATUITO.
+
+Você pode:
+  • usar em quantos computadores quiser, em casa ou no trabalho;
+  • compartilhar o programa sem modificar o arquivo,
+    desde que mantenha o crédito "Criado por Xerife Tech";
+  • estudar o código e compilar a sua própria cópia para uso pessoal.
+
+Você não pode:
+  • vender o Xerife PenVirtual, cobrar por ele ou incluí-lo em pacotes pagos;
+  • distribuir versões modificadas como se fossem a original.
+
+O Xerife PenVirtual não é afiliado à Microsoft. "Windows" é marca da Microsoft.
+O programa é fornecido "como está", sem garantias de qualquer tipo: o autor não
+se responsabiliza por danos ou perda de dados. Faça backup dos seus arquivos
+importantes antes de reinstalar o Windows.
