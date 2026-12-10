@@ -246,6 +246,73 @@ if ($g) { powercfg.exe -setactive $g } else { powercfg.exe -setactive 8c5e7fda-e
         };
     }
 
+    /// <summary>Conjuntos prontos de escolhas (aba Personalizar).</summary>
+    public class Preset
+    {
+        public string Id, Nome, Descricao, Icone;
+        public HashSet<string> Otimizacoes, Programas;
+        public bool InstalarSozinho;
+
+        /// <summary>Aplica o preset. Conta, senha, nome do PC e edição continuam como o usuário deixou.</summary>
+        public void Aplicar(Personalizacao p)
+        {
+            p.Ativa = true;
+            p.PularRequisitos = p.SemInternet = p.PularPrivacidade = p.LoginAutomatico = true;
+            p.InstalarProgramasSozinho = InstalarSozinho;
+            p.Otimizacoes = new HashSet<string>(Otimizacoes);
+            p.Programas = new HashSet<string>(Programas);
+        }
+
+        public bool Combina(Personalizacao p)
+        {
+            return p.Ativa && p.PularRequisitos && p.SemInternet && p.PularPrivacidade && p.LoginAutomatico &&
+                   p.InstalarProgramasSozinho == InstalarSozinho && p.Otimizacoes.SetEquals(Otimizacoes) && p.Programas.SetEquals(Programas);
+        }
+    }
+
+    public static class Presets
+    {
+        static HashSet<string> S(params string[] ids) { return new HashSet<string>(ids); }
+        static IEnumerable<string> Recomendadas { get { return Catalogo.Otimizacoes.Where(o => o.Padrao).Select(o => o.Id); } }
+        static IEnumerable<string> ProgBasicos { get { return Catalogo.Programas.Where(o => o.Padrao).Select(o => o.Id); } }
+
+        public static readonly List<Preset> Todos = new List<Preset>
+        {
+            new Preset
+            {
+                Id = "basico", Nome = "Básico", Icone = "",
+                Descricao = "Windows quase original: só tira propaganda e telemetria. Programas básicos no atalho.",
+                Otimizacoes = S("telemetria", "anuncios", "bing", "bitlocker", "semReiniciar", "extensoes"),
+                Programas = new HashSet<string>(ProgBasicos),
+            },
+            new Preset
+            {
+                Id = "gamer", Nome = "Gamer", Icone = "",
+                Descricao = "Recomendadas + desempenho máximo e tema escuro. Steam, Epic, Discord e bibliotecas de jogos.",
+                Otimizacoes = new HashSet<string>(Recomendadas.Concat(new[] { "energia", "escuro" })),
+                Programas = S("Google.Chrome", "7zip.7zip", "VideoLAN.VLC", "Microsoft.VCRedist.2015+.x64", "Microsoft.DirectX",
+                              "Microsoft.DotNet.DesktopRuntime.8", "Valve.Steam", "EpicGames.EpicGamesLauncher", "Discord.Discord"),
+            },
+            new Preset
+            {
+                Id = "extremo", Nome = "Extremo", Icone = "",
+                Descricao = "TODAS as otimizações, visual do Windows 10 e sem hibernação. Para quem sabe o que está fazendo.",
+                Otimizacoes = new HashSet<string>(Catalogo.Otimizacoes.Select(o => o.Id)),
+                Programas = new HashSet<string>(ProgBasicos.Concat(new[] { "Notepad++.Notepad++", "Microsoft.PowerToys", "CodecGuide.K-LiteCodecPack.Standard", "Microsoft.DirectX", "Microsoft.DotNet.DesktopRuntime.8" })),
+            },
+            new Preset
+            {
+                Id = "naosei", Nome = "Não sei configurar", Icone = "",
+                Descricao = "Escolhe tudo por você: ajustes seguros e os programas básicos se instalam sozinhos no 1º login.",
+                Otimizacoes = new HashSet<string>(Recomendadas),
+                Programas = new HashSet<string>(ProgBasicos),
+                InstalarSozinho = true,
+            },
+        };
+
+        public static Preset Detectar(Personalizacao p) { return Todos.FirstOrDefault(x => x.Combina(p)); }
+    }
+
     /// <summary>Gera o autounattend.xml e os scripts de pós-instalação.</summary>
     public static class GeradorResposta
     {
@@ -256,12 +323,24 @@ if ($g) { powercfg.exe -setactive $g } else { powercfg.exe -setactive 8c5e7fda-e
 
         const string Comp = "processorArchitecture=\"{ARQ}\" publicKeyToken=\"31bf3856ad364e35\" language=\"neutral\" versionScope=\"nonSxS\"";
 
-        static string ProcurarScript(string nome)
+        // Os scripts vão DENTRO do próprio arquivo de resposta (<Extensions>), e o primeiro comando da fase
+        // "specialize" os extrai do C:\Windows\Panther\unattend.xml (a cópia que o Setup guarda). Assim não
+        // dependem de $OEM$, de letra de unidade nem do pendrive continuar ligado.
+        public const string PastaScripts = @"C:\Windows\Setup\Scripts\Xerife";
+        public const string ComandoExtrair =
+            "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"$x=[xml]::new();$x.Load('C:\\Windows\\Panther\\unattend.xml');" +
+            "$b=[scriptblock]::Create($x.unattend.Extensions.ExtractScript);Invoke-Command -ScriptBlock $b -ArgumentList $x\"";
+        public const string ScriptExtrair =
+@"param([xml]$Documento)
+foreach ($f in $Documento.unattend.Extensions.File) {
+  $p = [Environment]::ExpandEnvironmentVariables($f.path)
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $p) | Out-Null
+  [IO.File]::WriteAllText($p, $f.InnerText.Trim() + ""`r`n"", (New-Object Text.UTF8Encoding $true))
+}";
+
+        static string RodarScript(string nome)
         {
-            // procura primeiro no C:\Windows\Setup\Scripts (copiado pelo $OEM$); se não tiver, no pendrive virtual
-            return "cmd.exe /c \"if exist %WINDIR%\\Setup\\Scripts\\Xerife\\" + nome + " (powershell.exe -NoProfile -ExecutionPolicy Bypass -File %WINDIR%\\Setup\\Scripts\\Xerife\\" + nome +
-                   ") else (for %d in (C D E F G H I J K L M N O P Q R S T U V W Y Z) do if exist %d:\\" + Motor.PastaFerramenta + "\\" + PastaPos + "\\" + nome +
-                   " powershell.exe -NoProfile -ExecutionPolicy Bypass -File %d:\\" + Motor.PastaFerramenta + "\\" + PastaPos + "\\" + nome + ")\"";
+            return "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"" + PastaScripts + "\\" + nome + "\"";
         }
 
         public static string Xml(Personalizacao p, InfoIso iso)
@@ -310,11 +389,12 @@ if ($g) { powercfg.exe -setactive $g } else { powercfg.exe -setactive 8c5e7fda-e
             sb.AppendLine("    <component name=\"Microsoft-Windows-Deployment\" " + c + ">");
             sb.AppendLine("      <RunSynchronous>");
             int o2 = 1;
+            sb.AppendLine("        <RunSynchronousCommand wcm:action=\"add\"><Order>" + (o2++) + "</Order><Path>" + X(ComandoExtrair) + "</Path></RunSynchronousCommand>");
             if (p.SemInternet)
                 sb.AppendLine("        <RunSynchronousCommand wcm:action=\"add\"><Order>" + (o2++) + "</Order><Path>reg.exe add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\OOBE\" /v BypassNRO /t REG_DWORD /d 1 /f</Path></RunSynchronousCommand>");
             if (p.Otimizacoes.Contains("bitlocker"))
                 sb.AppendLine("        <RunSynchronousCommand wcm:action=\"add\"><Order>" + (o2++) + "</Order><Path>reg.exe add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\BitLocker\" /v PreventDeviceEncryption /t REG_DWORD /d 1 /f</Path></RunSynchronousCommand>");
-            sb.AppendLine("        <RunSynchronousCommand wcm:action=\"add\"><Order>" + (o2++) + "</Order><Path>" + X(ProcurarScript("especializar.ps1")) + "</Path></RunSynchronousCommand>");
+            sb.AppendLine("        <RunSynchronousCommand wcm:action=\"add\"><Order>" + (o2++) + "</Order><Path>" + X(RodarScript("especializar.ps1")) + "</Path></RunSynchronousCommand>");
             sb.AppendLine("      </RunSynchronous>");
             sb.AppendLine("    </component>");
             sb.AppendLine("  </settings>");
@@ -341,10 +421,23 @@ if ($g) { powercfg.exe -setactive $g } else { powercfg.exe -setactive 8c5e7fda-e
                 sb.AppendLine("      </AutoLogon>");
             }
             sb.AppendLine("      <FirstLogonCommands>");
-            sb.AppendLine("        <SynchronousCommand wcm:action=\"add\"><Order>1</Order><CommandLine>" + X(ProcurarScript("primeiro-logon.ps1")) + "</CommandLine><Description>Xerife PenVirtual - ajustes finais</Description><RequiresUserInput>false</RequiresUserInput></SynchronousCommand>");
+            sb.AppendLine("        <SynchronousCommand wcm:action=\"add\"><Order>1</Order><CommandLine>" + X(RodarScript("primeiro-logon.ps1")) + "</CommandLine><Description>Xerife PenVirtual - ajustes finais</Description><RequiresUserInput>false</RequiresUserInput></SynchronousCommand>");
             sb.AppendLine("      </FirstLogonCommands>");
             sb.AppendLine("    </component>");
             sb.AppendLine("  </settings>");
+
+            // ---------------- scripts embutidos (extraídos pelo ComandoExtrair)
+            sb.AppendLine("  <Extensions xmlns=\"urn:xerifetech:penvirtual\">");
+            sb.AppendLine("    <ExtractScript>" + X(ScriptExtrair) + "</ExtractScript>");
+            var arquivos = new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>("especializar.ps1", ScriptEspecializar(p)),
+                new KeyValuePair<string, string>("primeiro-logon.ps1", ScriptPrimeiroLogon(p)),
+            };
+            if (p.Programas.Count > 0) arquivos.Add(new KeyValuePair<string, string>("instalar-programas.ps1", ScriptInstalarProgramas(p)));
+            foreach (var a in arquivos)
+                sb.AppendLine("    <File path=\"" + PastaScripts + "\\" + a.Key + "\">\r\n" + X(a.Value) + "\r\n    </File>");
+            sb.AppendLine("  </Extensions>");
             sb.AppendLine("</unattend>");
             return sb.ToString();
         }
@@ -430,7 +523,9 @@ Write-Output ('conta criada: ' + $u)
             sb.AppendLine(
 @"foreach ($f in @((Join-Path $pasta 'especializar.ps1')) + @(Get-PSDrive -PSProvider FileSystem | ForEach-Object { Join-Path $_.Root 'XerifePenVirtual\pos-instalacao\especializar.ps1' })) {
   if (Test-Path -LiteralPath $f) { try { (Get-Content -LiteralPath $f) -replace '^\$s = .*$', ""`$s = ''"" | Set-Content -LiteralPath $f -Encoding UTF8 } catch {} }
-}");
+}
+# a cópia do arquivo de resposta guardada pelo Windows também tem os scripts (e a senha): apaga
+Remove-Item -LiteralPath (Join-Path $env:WINDIR 'Panther\unattend.xml'), (Join-Path $env:WINDIR 'Panther\unattend-original.xml') -Force -ErrorAction SilentlyContinue");
             if (p.Programas.Count > 0)
             {
                 sb.AppendLine("# ---- atalho 'Instalar Programas' na área de trabalho");

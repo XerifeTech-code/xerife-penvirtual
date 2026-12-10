@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -51,6 +51,19 @@ static class Testes
     {
         pasta = args.Length > 1 ? args[1] : Path.Combine(Path.GetTempPath(), "xpv-testes");
         Directory.CreateDirectory(pasta);
+        if (args.Length > 0 && args[0] == "--gerar")
+        {
+            // Testes.exe --gerar <pasta> [usuario] : arquivo de resposta com TODAS as otimizações e os programas básicos
+            var pg = new Personalizacao { Usuario = args.Length > 2 ? args[2] : "Usuario", Senha = "", Edicao = "" };
+            pg.Otimizacoes = new HashSet<string>(Catalogo.Otimizacoes.Select(o => o.Id));
+            string erro = pg.Validar();
+            if (erro != null) { Console.WriteLine("ERRO: " + erro); return 2; }
+            var isoInfo = new InfoIso { Arquitetura = "x64", Idioma = "pt-BR" };
+            string x = GeradorResposta.Xml(pg, isoInfo);
+            File.WriteAllText(Path.Combine(pasta, "autounattend.xml"), x, new UTF8Encoding(false));
+            Console.WriteLine("ok: " + Path.Combine(pasta, "autounattend.xml") + " | otimizações: " + pg.Otimizacoes.Count + " | programas: " + string.Join(", ", Catalogo.Programas.Where(c => pg.Programas.Contains(c.Id)).Select(c => c.Nome)));
+            return 0;
+        }
         bool vhd = args.Length > 0 && args[0] == "--vhd";
         string arqRel = Path.Combine(pasta, vhd ? "relatorio-vhd.txt" : "relatorio-simulado.txt");
         using (rel = new StreamWriter(arqRel, false, new UTF8Encoding(true)))
@@ -110,6 +123,16 @@ static class Testes
         T("detecta install.wim", iso.ArquivoInstalacao == "install.wim");
         T("detecta idioma pt-BR", iso.Idioma == "pt-BR", iso.Idioma);
         T("lê o build do setup.exe", iso.Build > 7000, iso.Build.ToString());
+        {
+            // ISO pt-BR real traz também ca-es, eu-es, gl-es (pacotes parciais) antes de pt-BR em ordem alfabética
+            string r1 = Path.Combine(pasta, "iso-idioma");
+            foreach (var d in new[] { "ca-es", "eu-es", "gl-es", "pt-BR" }) { Directory.CreateDirectory(Path.Combine(r1, "sources", d)); File.WriteAllText(Path.Combine(r1, "sources", d, "x.dll"), "x"); }
+            File.WriteAllText(Path.Combine(r1, "sources", "lang.ini"), "[Available UI Languages]\r\npt-br = 3\r\n\r\n[Fallback Languages]\r\npt-br = en-us\r\n");
+            T("idioma vem do lang.ini (não da 1ª pasta ca-es)", Util.IdiomaDaIso(r1) == "pt-BR", Util.IdiomaDaIso(r1));
+            File.Delete(Path.Combine(r1, "sources", "lang.ini"));
+            File.WriteAllText(Path.Combine(r1, "sources", "pt-BR", "setup.exe.mui"), "x");
+            T("sem lang.ini usa a pasta com setup.exe.mui", Util.IdiomaDaIso(r1) == "pt-BR", Util.IdiomaDaIso(r1));
+        }
         T("soma o tamanho", iso.Bytes > 50L * 1024 * 1024, Util.Tam(iso.Bytes));
         var isoRuim = m.AnalisarIso(IsoPasta("iso-sem-boot", semBoot: true));
         T("ISO sem boot.wim é recusada", !isoRuim.Valida && isoRuim.Problemas[0].Contains("boot.wim"));
@@ -154,8 +177,8 @@ static class Testes
         T("usa o boot.wim do pendrive", bcd.Contains("device ramdisk=[P:]\\sources\\boot.wim,{") && bcd.Contains("osdevice ramdisk=[P:]\\sources\\boot.wim,{"));
         T("UEFI usa winload.efi", bcd.Contains("path \\windows\\system32\\boot\\winload.efi"));
         T("modo WinPE ligado", bcd.Contains("winpe yes"));
-        T("entra no menu de boot", bcd.Contains("/displayorder {") && bcd.Contains("/addlast"));
-        T("menu aparece por 10 s (timeout era 0)", bcd.Contains("/timeout 10"));
+        T("vale só para o próximo reinício (bootsequence)", bcd.Contains("/bootsequence {"));
+        T("não fica fixo no menu nem mexe no tempo do menu", !bcd.Contains("/displayorder") && !bcd.Contains("/timeout"));
         T("faz cópia do boot antes", bcd.Contains("/export"));
         T("2 objetos no BCD", s1.EntradasBcd.Count == 2);
         T("estado guarda os GUIDs", m1.UltimoEstado != null && m1.UltimoEstado.ContainsKey("guidOs") && m1.UltimoEstado.ContainsKey("guidDev"));
@@ -167,7 +190,7 @@ static class Testes
         T("partição do pendrive sumiu", !s1.Disco.Any(p => p.Tipo == "PenVirtual"));
         T("C: voltou ao tamanho original", c.Tamanho == cAntes, Util.Tam(c.Tamanho));
         T("entradas do BCD apagadas", s1.EntradasBcd.Count == 0);
-        T("timeout do menu volta ao original", s1.ComandosBcd.Last().Contains("/timeout 0"));
+        T("remoção não mexe no tempo do menu", !s1.ComandosBcd.Any(x => x.Contains("/timeout")));
 
         Secao("BIOS (Legacy)");
         var s2 = new OpsSimulada(475 * Util.GB, uefi: false) { Velocidade = 0 };
@@ -229,6 +252,81 @@ static class Testes
         T("opções desligadas não entram", !xml3.Contains("BypassTPMCheck") && !xml3.Contains("BypassNRO") && !xml3.Contains("<ProductKey>"));
         T("XML com tudo desligado é válido", Valido(xml3));
 
+        Secao("Scripts embutidos no arquivo de resposta (sem depender de $OEM$)");
+        T("comando de extração cabe no limite de 259 caracteres", GeradorResposta.ComandoExtrair.Length <= 259, GeradorResposta.ComandoExtrair.Length + " caracteres");
+        T("extração é o 1º comando da fase specialize", doc.SelectSingleNode("//u:settings[@pass='specialize']//u:RunSynchronousCommand[u:Order='1']/u:Path", ns).InnerText == GeradorResposta.ComandoExtrair);
+        T("especializar.ps1 roda da pasta fixa", doc.SelectSingleNode("//u:settings[@pass='specialize']", ns).InnerText.Contains(GeradorResposta.PastaScripts + "\\especializar.ps1"));
+        T("nada procura $OEM$ ou letra de unidade", !xml.Contains("for %d in") && !xml.Contains("if exist"));
+        foreach (var caso in new[] { new { Nome = "com tudo", Xml = xml, P = p2 }, new { Nome = "mínimo", Xml = xml3, P = p3 } })
+        {
+            string dirExt = Path.Combine(pasta, "extrair-" + (caso.P == p2 ? "a" : "b"));
+            if (Directory.Exists(dirExt)) Directory.Delete(dirExt, true);
+            Directory.CreateDirectory(dirExt);
+            string xmlTeste = Path.Combine(dirExt, "unattend.xml");
+            File.WriteAllText(xmlTeste, caso.Xml.Replace(GeradorResposta.PastaScripts, Path.Combine(dirExt, "Scripts")), new UTF8Encoding(false));
+            string cmd = GeradorResposta.ComandoExtrair.Replace(@"C:\Windows\Panther\unattend.xml", xmlTeste);
+            string saidaExt = Rodar("powershell.exe", cmd.Substring("powershell.exe ".Length));
+            var esperados = new Dictionary<string, string> { { "especializar.ps1", GeradorResposta.ScriptEspecializar(caso.P) }, { "primeiro-logon.ps1", GeradorResposta.ScriptPrimeiroLogon(caso.P) } };
+            if (caso.P.Programas.Count > 0) esperados["instalar-programas.ps1"] = GeradorResposta.ScriptInstalarProgramas(caso.P);
+            foreach (var kv in esperados)
+            {
+                string f = Path.Combine(dirExt, "Scripts", kv.Key);
+                string lido = File.Exists(f) ? File.ReadAllText(f, Encoding.UTF8).Trim() : null;
+                string esperado = kv.Value.Replace(GeradorResposta.PastaScripts, Path.Combine(dirExt, "Scripts")).Trim();
+                T("extrai " + kv.Key + " idêntico (" + caso.Nome + ")", lido != null && lido.Replace("\r\n", "\n") == esperado.Replace("\r\n", "\n"), lido == null ? "não extraiu: " + saidaExt.Trim() : "");
+                if (lido != null)
+                {
+                    string sx = Rodar("powershell.exe", "-NoProfile -Command \"$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile('" + f + "',[ref]$null,[ref]$e); if ($e) { $e | ForEach-Object { $_.Message + ' linha ' + $_.Extent.StartLineNumber } } else { 'SEM-ERROS' }\"");
+                    T(kv.Key + " extraído sem erro de sintaxe (" + caso.Nome + ")", sx.Trim() == "SEM-ERROS", sx.Trim());
+                }
+            }
+        }
+
+        Secao("Presets (Básico, Gamer, Extremo, Não sei configurar)");
+        T("4 presets", Presets.Todos.Count == 4 && Presets.Todos.Select(x => x.Nome).SequenceEqual(new[] { "Básico", "Gamer", "Extremo", "Não sei configurar" }));
+        T("presets são todos diferentes entre si", Presets.Todos.All(a => Presets.Todos.Count(b => b.Combina(PersDe(a))) == 1));
+        T("Extremo marca TODAS as otimizações", Presets.Todos.First(x => x.Id == "extremo").Otimizacoes.Count == Catalogo.Otimizacoes.Count);
+        T("Não sei configurar instala os programas sozinho", Presets.Todos.First(x => x.Id == "naosei").InstalarSozinho);
+        T("configuração padrão de quem abre a ferramenta não bate com preset errado", Presets.Detectar(new Personalizacao()) == null || Presets.Detectar(new Personalizacao()).Id != "extremo");
+        foreach (var pr in Presets.Todos)
+        {
+            var pp = new Personalizacao { Usuario = "Seu Nome", NomePc = "PC-TESTE", Edicao = "Pro" };
+            pr.Aplicar(pp);
+            string n = pr.Nome;
+            T(n + ": todas as otimizações existem no catálogo", pr.Otimizacoes.All(id => Catalogo.Otimizacoes.Any(o => o.Id == id)), string.Join(",", pr.Otimizacoes.Where(id => !Catalogo.Otimizacoes.Any(o => o.Id == id))));
+            T(n + ": todos os programas existem no catálogo", pr.Programas.All(id => Catalogo.Programas.Any(o => o.Id == id)), string.Join(",", pr.Programas.Where(id => !Catalogo.Programas.Any(o => o.Id == id))));
+            T(n + ": tem programas para o atalho", pr.Programas.Count > 0);
+            T(n + ": mantém conta, nome do PC e edição", pp.Usuario == "Seu Nome" && pp.NomePc == "PC-TESTE" && pp.Edicao == "Pro" && pp.Validar() == null);
+            T(n + ": é reconhecido depois de aplicado", Presets.Detectar(pp) == pr);
+            string xp = GeradorResposta.Xml(pp, iso);
+            T(n + ": arquivo de resposta válido", Valido(xp));
+            string dirP = Path.Combine(pasta, "preset-" + pr.Id);
+            if (Directory.Exists(dirP)) Directory.Delete(dirP, true);
+            Directory.CreateDirectory(dirP);
+            string xmlP = Path.Combine(dirP, "unattend.xml");
+            File.WriteAllText(xmlP, xp.Replace(GeradorResposta.PastaScripts, Path.Combine(dirP, "Scripts")), new UTF8Encoding(false));
+            Rodar("powershell.exe", GeradorResposta.ComandoExtrair.Replace(@"C:\Windows\Panther\unattend.xml", xmlP).Substring("powershell.exe ".Length));
+            var erros = new List<string>();
+            foreach (var arq in new[] { "especializar.ps1", "primeiro-logon.ps1", "instalar-programas.ps1" })
+            {
+                string f = Path.Combine(dirP, "Scripts", arq);
+                if (!File.Exists(f)) { erros.Add(arq + " não extraído"); continue; }
+                string sx = Rodar("powershell.exe", "-NoProfile -Command \"$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile('" + f + "',[ref]$null,[ref]$e); if ($e) { $e | ForEach-Object { $_.Message + ' linha ' + $_.Extent.StartLineNumber } } else { 'SEM-ERROS' }\"");
+                if (sx.Trim() != "SEM-ERROS") erros.Add(arq + ": " + sx.Trim());
+            }
+            T(n + ": 3 scripts extraídos e sem erro de sintaxe", erros.Count == 0, string.Join(" | ", erros));
+            string inst = File.Exists(Path.Combine(dirP, "Scripts", "instalar-programas.ps1")) ? File.ReadAllText(Path.Combine(dirP, "Scripts", "instalar-programas.ps1")) : "";
+            T(n + ": instalador tem exatamente os programas do preset", pr.Programas.All(id => inst.Contains("'" + id + "'")) && Catalogo.Programas.Where(c => !pr.Programas.Contains(c.Id)).All(c => !inst.Contains("'" + c.Id + "'")));
+            string pl = GeradorResposta.ScriptPrimeiroLogon(pp), es = GeradorResposta.ScriptEspecializar(pp);
+            T(n + ": atalho \"Instalar Programas (Xerife)\" na área de trabalho", pl.Contains("Instalar Programas (Xerife).lnk"));
+            T(n + ": instala sozinho só quando o preset pede", pl.Contains("Start-Process") == pr.InstalarSozinho);
+            var marcadas = Catalogo.Otimizacoes.Where(o => pr.Otimizacoes.Contains(o.Id));
+            var fora = Catalogo.Otimizacoes.Where(o => !pr.Otimizacoes.Contains(o.Id));
+            Func<Item, string> trecho = o => (o.Maquina.Length > 0 ? o.Maquina : o.Usuario.Length > 0 ? o.Usuario : o.PrimeiroLogon).Split('\n')[0].Trim();
+            T(n + ": ajustes marcados entram nos scripts", marcadas.All(o => (es + pl).Contains(trecho(o))), string.Join(",", marcadas.Where(o => !(es + pl).Contains(trecho(o))).Select(o => o.Id)));
+            T(n + ": ajustes desmarcados ficam de fora", fora.All(o => !(es + pl).Contains(trecho(o))), string.Join(",", fora.Where(o => (es + pl).Contains(trecho(o))).Select(o => o.Id)));
+        }
+
         Secao("Scripts de pós-instalação (sintaxe PowerShell)");
         string dirScripts = Path.Combine(pasta, "scripts");
         Directory.CreateDirectory(dirScripts);
@@ -280,6 +378,8 @@ static class Testes
         T("nome do PC com acento recusado", new Personalizacao { Usuario = "Ana", NomePc = "PCdaAná" }.Validar() != null);
         T("nome normal aceito", new Personalizacao { Usuario = "João", NomePc = "PC-SALA" }.Validar() == null);
     }
+
+    static Personalizacao PersDe(Preset pr) { var p = new Personalizacao(); pr.Aplicar(p); return p; }
 
     static bool Valido(string x) { try { new XmlDocument().LoadXml(x); return true; } catch { return false; } }
 
@@ -383,7 +483,7 @@ static class Testes
         T("scripts de pós-instalação ($OEM$)", File.Exists(r + "sources\\$OEM$\\$$\\Setup\\Scripts\\Xerife\\especializar.ps1") && File.Exists(r + "sources\\$OEM$\\$$\\Setup\\Scripts\\Xerife\\primeiro-logon.ps1"));
         T("cópia da ferramenta no pendrive", File.Exists(r + "XerifePenVirtual\\XerifePenVirtual.exe"));
         T("estado salvo no pendrive", File.Exists(r + "XerifePenVirtual\\estado.ini"));
-        T("leia-me e INSTALAR.cmd", File.Exists(r + "LEIA-ME - PENDRIVE VIRTUAL.txt") && File.Exists(r + "INSTALAR.cmd"));
+        T("leia-me, INSTALAR.cmd e INSTALAR DE NOVO.cmd", File.Exists(r + "LEIA-ME - PENDRIVE VIRTUAL.txt") && File.Exists(r + "INSTALAR.cmd") && File.Exists(r + "INSTALAR DE NOVO.cmd") && File.ReadAllText(r + "INSTALAR DE NOVO.cmd").Contains("/bootsequence " + m.GuidSistema));
         // o arquivo de resposta foi parar DENTRO do boot.wim (imagem 2)?
         string mnt = Path.Combine(pasta, "mnt-conferir");
         mnt += DateTime.Now.ToString("HHmmss");
@@ -394,7 +494,7 @@ static class Testes
         T("entrada \"" + Motor.NomeBoot + "\" no boot (cópia)", bcdCopia.Contains(Motor.NomeBoot) || bcdCopia.Contains("Instala"));
         T("entrada aponta para o boot.wim do pendrive", bcdCopia.ToLowerInvariant().Contains("\\sources\\boot.wim"));
         T("dispositivo ramdisk com boot.sdi", bcdCopia.Contains("\\boot\\boot.sdi"));
-        T("na lista do menu (displayorder)", Util.BlocosBcd(bcdCopia).Any(b => b.Contains("{bootmgr}") && b.Contains(m.GuidSistema)) || Util.BlocosBcd(Rodar(OpsReal.Sys("bcdedit.exe"), "/store \"" + loja + "\" /enum {bootmgr} /v")).Any(b => b.ToLowerInvariant().Contains(m.GuidSistema)));
+        T("marcada para o próximo reinício (bootmgr)", Util.BlocosBcd(bcdCopia).Any(b => b.Contains("{bootmgr}") && b.Contains(m.GuidSistema)) || Util.BlocosBcd(Rodar(OpsReal.Sys("bcdedit.exe"), "/store \"" + loja + "\" /enum {bootmgr} /v")).Any(b => b.ToLowerInvariant().Contains(m.GuidSistema)));
         T("arquivos do usuário intactos", Hash(letra + @":\Meus Arquivos\foto.jpg") == hashFoto);
         T("ISO desmontada no fim", !Ps("(Get-DiskImage -ImagePath '" + isoArq + "').Attached").Contains("True"));
 

@@ -41,6 +41,13 @@ $notas = @"
 
 Instale o Windows 10 ou 11 **sem pendrive**: o programa cria um pendrive de instalação virtual dentro do seu próprio disco e coloca **"Instalação do Windows"** no menu de boot.
 
+**Novidades: presets prontos**
+Na tela Personalizar, um clique marca tudo de uma vez (depois você ainda pode mudar o que quiser):
+- **Básico**: 6 ajustes essenciais e 5 programas.
+- **Gamer**: 13 ajustes de desempenho e 9 programas (Steam, Epic, Discord e mais).
+- **Extremo**: as 17 otimizações e 10 programas.
+- **Não sei configurar**: o recomendado já marcado, e os programas se instalam sozinhos no primeiro login.
+
 **Download:** **Xerife-PenVirtual.exe** (portátil, não precisa instalar; pede permissão de administrador).
 
 **O que tem:**

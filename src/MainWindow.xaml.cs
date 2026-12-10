@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Automation;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -47,6 +48,7 @@ namespace PenVirtual
             motor = NovoMotor(ops);
             pers = Personalizacao.Carregar(arqPrefs);
             Loaded += Iniciar;
+            ContentRendered += (s, a) => Dispatcher.BeginInvoke(new Action(AvisoPrimeiraVez), DispatcherPriority.ApplicationIdle);
             Closing += (s, e) =>
             {
                 if (ocupado && !Confirmar("Ainda está trabalhando", "Se fechar agora, a operação é interrompida. Fechar mesmo assim?"))
@@ -122,7 +124,7 @@ namespace PenVirtual
                 { BtnCancelar.IsEnabled = false; BtnCancelar.Content = "Cancelando..."; cts.Cancel(); }
             };
             BtnErroVoltar.Click += (s, a) => { NavProgresso.Visibility = Visibility.Collapsed; NavCriar.IsChecked = true; };
-            BtnDepois.Click += (s, a) => Aviso("Tudo certo!", "Quando quiser instalar, reinicie o PC e escolha \"" + Motor.NomeBoot + "\" no menu que aparece.\n\nLembrete: na instalação, não apague a partição " + Motor.Rotulo + ".");
+            BtnDepois.Click += (s, a) => Aviso("Tudo certo!", "Quando quiser instalar, é só reiniciar: o PC entra direto na \"" + Motor.NomeBoot + "\" (só nesse reinício).\n\nLembrete: na instalação, não apague a partição " + Motor.Rotulo + ".");
             BtnReiniciar.Click += (s, a) => Reiniciar();
 
             BtnProcurarDeNovo.Click += (s, a) => AtualizarRemover();
@@ -377,6 +379,42 @@ namespace PenVirtual
         //  Personalizar
         // =====================================================================================
         readonly List<CheckBox> chkOtim = new List<CheckBox>(), chkProg = new List<CheckBox>();
+        readonly List<RadioButton> rbPreset = new List<RadioButton>();
+        bool aplicandoPreset, sincronizandoPreset;
+
+        void MontarPresets()
+        {
+            foreach (var pr in Presets.Todos)
+            {
+                var sp = new StackPanel();
+                var linha = new StackPanel { Orientation = Orientation.Horizontal };
+                linha.Children.Add(new TextBlock { Text = pr.Icone, FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 14, Foreground = CCiano, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 7, 0) });
+                linha.Children.Add(new TextBlock { Text = pr.Nome, FontWeight = FontWeights.SemiBold, FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
+                sp.Children.Add(linha);
+                sp.Children.Add(new TextBlock { Text = pr.Otimizacoes.Count + " ajustes • " + pr.Programas.Count + " programas", FontSize = 10.5, Foreground = CApagado, Margin = new Thickness(0, 3, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
+                var rb = new RadioButton { Style = (Style)FindResource("Preset"), Content = sp, Tag = pr, ToolTip = pr.Descricao };
+                AutomationProperties.SetAutomationId(rb, "Preset_" + pr.Id);
+                rb.Checked += (s, a) => { if (!sincronizandoPreset) AplicarPreset((Preset)((RadioButton)s).Tag); };
+                rbPreset.Add(rb); GradePresets.Children.Add(rb);
+            }
+        }
+
+        void AplicarPreset(Preset pr)
+        {
+            LerPersonalizacao();
+            pr.Aplicar(pers);
+            aplicandoPreset = true;
+            try
+            {
+                ChkPersonalizar.IsChecked = true;
+                ChkRequisitos.IsChecked = ChkSemInternet.IsChecked = ChkPrivacidade.IsChecked = ChkAutoLogin.IsChecked = true;
+                ChkInstalarSozinho.IsChecked = pr.InstalarSozinho;
+                foreach (var c in chkOtim) c.IsChecked = pr.Otimizacoes.Contains((string)c.Tag);
+                foreach (var c in chkProg) c.IsChecked = pr.Programas.Contains((string)c.Tag);
+            }
+            finally { aplicandoPreset = false; }
+            AtualizarResumo();
+        }
 
         void MontarPersonalizar()
         {
@@ -398,6 +436,7 @@ namespace PenVirtual
             ChkAutoLogin.IsChecked = pers.LoginAutomatico;
             ChkInstalarSozinho.IsChecked = pers.InstalarProgramasSozinho;
 
+            MontarPresets();
             foreach (var o in Catalogo.Otimizacoes)
             {
                 var c = Marcador(o.Nome, o.Descricao, o.Grupo, null);
@@ -415,7 +454,7 @@ namespace PenVirtual
             BtnProgBasicos.Click += (s, a) => { foreach (var c in chkProg) c.IsChecked = Catalogo.Programas.First(o => o.Id == (string)c.Tag).Padrao; };
             BtnProgNenhum.Click += (s, a) => { foreach (var c in chkProg) c.IsChecked = false; };
 
-            RoutedEventHandler mudou = (s, a) => AtualizarResumo();
+            RoutedEventHandler mudou = (s, a) => { if (!aplicandoPreset) AtualizarResumo(); };
             foreach (var c in chkOtim.Concat(chkProg).Concat(new[] { ChkPersonalizar, ChkRequisitos, ChkSemInternet, ChkPrivacidade, ChkAutoLogin, ChkInstalarSozinho }))
             { c.Checked += mudou; c.Unchecked += mudou; }
             TxtUsuario.TextChanged += (s, a) => AtualizarResumo();
@@ -478,6 +517,11 @@ namespace PenVirtual
         {
             if (TxtResumo == null || CbEdicao.SelectedItem == null) return;
             LerPersonalizacao();
+            var atual = Presets.Detectar(pers);
+            sincronizandoPreset = true;
+            try { foreach (var rb in rbPreset) rb.IsChecked = rb.Tag == atual; }
+            finally { sincronizandoPreset = false; }
+            TxtPresetAtual.Text = !pers.Ativa ? "" : atual != null ? "Usando: " + atual.Nome : "Personalizado";
             CapaDesligada.Visibility = pers.Ativa ? Visibility.Collapsed : Visibility.Visible;
             string erro = pers.Validar();
             TxtErroConta.Text = erro ?? "";
@@ -512,7 +556,7 @@ namespace PenVirtual
                 "Diminuir a unidade " + vol.Letra + ": em " + Util.Tam(tamanhoPlanejado) + " (seus arquivos não são tocados)",
                 "Criar a partição " + Motor.Rotulo + " e copiar a ISO (" + Util.Tam(iso.Bytes) + ")",
                 pers.Ativa ? "Gravar o arquivo de resposta com suas escolhas" : "Instalação padrão, sem arquivo de resposta",
-                "Criar a entrada \"" + Motor.NomeBoot + "\" no menu de boot",
+                "Criar a entrada \"" + Motor.NomeBoot + "\" para o próximo reinício",
             };
             var corpo = new StackPanel();
             foreach (var t in itens)
@@ -528,7 +572,7 @@ namespace PenVirtual
                 corpo.Children.Add(new TextBlock { Text = "⚠ " + a, TextWrapping = TextWrapping.Wrap, Foreground = CAmarelo, Margin = new Thickness(0, 4, 0, 0) });
             corpo.Children.Add(new TextBlock
             {
-                Text = ops.Simulado ? "Modo simulação: nada será alterado no seu PC." : "Se algo der errado no meio, a ferramenta desfaz tudo sozinha. Mesmo assim, é bom ter backup dos arquivos importantes.",
+                Text = ops.Simulado ? "Modo simulação: nada será alterado no seu PC." : "Use por sua conta e risco. Se algo der errado no meio, a ferramenta desfaz o que fez, mas reinstalar o Windows apaga o sistema antigo: tenha backup e, se puder, teste antes numa máquina virtual ou num PC secundário.",
                 TextWrapping = TextWrapping.Wrap, Foreground = ops.Simulado ? CAmarelo : Cor("#8A97AD"), Margin = new Thickness(0, 10, 0, 0), FontSize = 12,
             });
             AbrirModal(ops.Simulado ? "Simular a criação do pendrive virtual?" : "Criar o pendrive virtual agora?", corpo,
@@ -587,7 +631,7 @@ namespace PenVirtual
             TxtProgTitulo.Text = ops.Simulado ? "Simulação concluída com sucesso!" : "Pendrive virtual pronto!";
             TxtProgSub.Text = ops.Simulado ? "Todas as etapas passaram. No modo real, o PC estaria pronto para instalar." : "Agora é só reiniciar e escolher \"" + Motor.NomeBoot + "\".";
             TxtFimTitulo.Text = ops.Simulado ? "Simulação OK (nada foi alterado)" : "Pendrive virtual " + letra + ": pronto!";
-            TxtFimTexto.Text = "Reinicie e escolha \"" + Motor.NomeBoot + "\" no menu. Na instalação, NÃO apague a partição " + Motor.Rotulo + "."
+            TxtFimTexto.Text = "No próximo reinício o PC entra direto na instalação e depois segue sozinho para o Windows novo. Na instalação, NÃO apague a partição " + Motor.Rotulo + "."
                 + (pers.Ativa && !ops.Simulado ? " A conta \"" + pers.Usuario + "\" e suas escolhas serão aplicadas sozinhas." : "");
             CartaoFim.Visibility = Visibility.Visible;
             if (ops.Simulado)
@@ -619,7 +663,7 @@ namespace PenVirtual
         {
             if (ops.Simulado)
             {
-                Aviso("Simulação", "No modo real, o PC reiniciaria agora e entraria direto na \"" + Motor.NomeBoot + "\" (só desta vez; depois o menu de boot continua com as duas opções).");
+                Aviso("Simulação", "No modo real, o PC reiniciaria agora e entraria direto na \"" + Motor.NomeBoot + "\" (só desta vez; quando a instalação reiniciar, o PC segue sozinho para o Windows novo).");
                 return;
             }
             if (!Confirmar("Reiniciar agora?", "Salve o que estiver aberto. O PC vai reiniciar e entrar direto na instalação do Windows.\n\nLembrete: não apague a partição " + Motor.Rotulo + " na instalação.")) return;
@@ -762,7 +806,7 @@ namespace PenVirtual
                 new[] { "", "1. Escolha a ISO", "Baixe a ISO oficial do Windows 10 ou 11 no site da Microsoft e arraste para a ferramenta." },
                 new[] { "", "2. Ela diminui o disco", "A ferramenta tira 10 GB do C: (sem apagar nada) e cria a partição " + Motor.Rotulo + "." },
                 new[] { "", "3. Copia a ISO", "Os arquivos de instalação vão para essa partição, como se fosse um pendrive. Uma cópia da ferramenta vai junto." },
-                new[] { "", "4. Entrada no boot", "Aparece \"" + Motor.NomeBoot + "\" no menu de inicialização. Reiniciou, escolheu, instalou." },
+                new[] { "", "4. Entrada no boot", "No próximo reinício o PC entra direto na \"" + Motor.NomeBoot + "\". Depois segue sozinho para o Windows novo." },
                 new[] { "", "5. Do seu jeito", "Na aba Personalizar: conta local, sem TPM, sem internet, otimizações e programas pelo winget." },
                 new[] { "", "6. Depois, remova", "Com o Windows novo pronto, abra " + Motor.PastaFerramenta + "\\XerifePenVirtual.exe no pendrive virtual e clique em Remover: o espaço volta para o C:." },
             };
@@ -999,6 +1043,21 @@ namespace PenVirtual
             Modal.Visibility = Visibility.Collapsed;
             ModalConteudo.Content = null;
             Anuncios.Ocultar(false);
+        }
+
+        // Aviso de responsabilidade: só na primeira vez que a ferramenta abre neste PC.
+        string ArquivoAvisoAceito { get { return Path.Combine(Anuncios.PastaDados, "aviso-aceito.txt"); } }
+
+        void AvisoPrimeiraVez()
+        {
+            if (File.Exists(ArquivoAvisoAceito)) return;
+            var sp = new StackPanel { MaxWidth = 460 };
+            sp.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = CTexto, Text = "Esta ferramenta mexe nas partições do disco e no boot do PC. Use por sua conta e risco." });
+            sp.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = CTexto, Margin = new Thickness(0, 10, 0, 0), Text = "• Teste primeiro numa máquina virtual, em dual boot ou num PC secundário.\n• Faça backup dos seus arquivos antes.\n• Na dúvida, ou se você não souber resolver problemas de instalação do Windows, não faça." });
+            AbrirModal("Antes de começar", sp, new Tuple<string, bool, Action>("Entendi", true, () =>
+            {
+                try { Directory.CreateDirectory(Anuncios.PastaDados); File.WriteAllText(ArquivoAvisoAceito, DateTime.Now.ToString("s")); } catch { }
+            }));
         }
 
         void Aviso(string titulo, string texto)

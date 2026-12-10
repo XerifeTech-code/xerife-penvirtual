@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-1.0.0-22E1FF?style=for-the-badge" alt="Versão 1.0.0">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-1.0.1-22E1FF?style=for-the-badge" alt="Versão 1.0.1">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2B2B2B?style=for-the-badge&logo=windows" alt="Windows 10 e 11">
   <img src="https://img.shields.io/badge/idioma-pt--BR-3DFF9A?style=for-the-badge" alt="Português do Brasil">
   <img src="https://img.shields.io/badge/pre%C3%A7o-gr%C3%A1tis-FFD34D?style=for-the-badge" alt="Grátis">
@@ -79,6 +79,12 @@ Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informa
 ## Personalizar a instalação
 
 Na aba **Personalizar**, o programa grava um arquivo de resposta (`autounattend.xml`) dentro do pendrive virtual. O Windows novo já se instala do seu jeito:
+
+**Presets prontos (um clique marca tudo; depois você ainda pode mudar)**
+- **Básico**: 6 ajustes essenciais e 5 programas.
+- **Gamer**: 13 ajustes de desempenho e 9 programas (Steam, Epic Games, Discord e mais).
+- **Extremo**: as 17 otimizações e 10 programas.
+- **Não sei configurar**: o recomendado já marcado, e os programas se instalam sozinhos no primeiro login.
 
 **Conta e instalação**
 - Conta **local** de administrador (sem conta Microsoft, sem e-mail), com ou sem senha.

@@ -162,6 +162,43 @@ namespace PenVirtual
             File.WriteAllLines(caminho, d.Select(kv => kv.Key + "=" + kv.Value), new UTF8Encoding(false));
         }
 
+        /// <summary>Idioma da ISO. 1º o sources\lang.ini ([Available UI Languages]); depois a pasta com setup.exe.mui.
+        /// Não basta "a primeira pasta xx-yy": ISOs pt-BR trazem também ca-es, eu-es, gl-es (pacotes parciais).</summary>
+        public static string IdiomaDaIso(string raiz)
+        {
+            string fonte = Path.Combine(raiz, "sources");
+            Func<string, string> cultura = n => { try { return new System.Globalization.CultureInfo(n.Trim()).Name; } catch { return null; } };
+            try
+            {
+                string ini = Path.Combine(fonte, "lang.ini");
+                if (File.Exists(ini))
+                {
+                    bool secao = false;
+                    foreach (var l in File.ReadAllLines(ini))
+                    {
+                        string t = l.Trim();
+                        if (t.StartsWith("[")) { secao = t.Equals("[Available UI Languages]", StringComparison.OrdinalIgnoreCase); continue; }
+                        if (secao && t.Contains("="))
+                        {
+                            var c = cultura(t.Substring(0, t.IndexOf('=')));
+                            if (c != null) return c;
+                        }
+                    }
+                }
+            }
+            catch { }
+            try
+            {
+                var pastas = Directory.GetDirectories(fonte).Where(d => Regex.IsMatch(Path.GetFileName(d), "^[a-z]{2,3}-[a-z]{2,4}$", RegexOptions.IgnoreCase)).ToList();
+                foreach (var d in pastas)
+                    if (File.Exists(Path.Combine(d, "setup.exe.mui")) || File.Exists(Path.Combine(d, "setup.rll")))
+                    { var c = cultura(Path.GetFileName(d)); if (c != null) return c; }
+                if (pastas.Count == 1) return cultura(Path.GetFileName(pastas[0])) ?? "";
+            }
+            catch { }
+            return "";
+        }
+
         public static string NomeWindows(int build, out string versao)
         {
             versao = "";
@@ -275,21 +312,7 @@ namespace PenVirtual
                 }
                 catch { }
             }
-            try
-            {
-                foreach (var d in Directory.GetDirectories(Path.Combine(r, "sources")))
-                {
-                    string n = Path.GetFileName(d);
-                    if (System.Text.RegularExpressions.Regex.IsMatch(n, "^[a-z]{2,3}-[a-z]{2,4}$", RegexOptions.IgnoreCase) &&
-                        (File.Exists(Path.Combine(d, "setup.exe.mui")) || File.Exists(Path.Combine(d, "setup.rll")) || Directory.GetFiles(d).Length > 0))
-                    {
-                        var c = new System.Globalization.CultureInfo(n);
-                        info.Idioma = c.Name;
-                        break;
-                    }
-                }
-            }
-            catch { }
+            info.Idioma = Util.IdiomaDaIso(r);
             string v;
             info.Nome = Util.NomeWindows(info.Build, out v);
             info.Versao = v;
@@ -456,7 +479,6 @@ namespace PenVirtual
                 estado["unidadeOrigem"] = o.Unidade.ToString();
                 estado["offsetOrigem"] = vol.Offset.ToString();
                 estado["uefi"] = ops.Uefi ? "1" : "0";
-                if (timeoutAntigo.HasValue) estado["timeoutAntigo"] = timeoutAntigo.Value.ToString();
                 Falha(o, "particao");
                 E(etapa++, Nivel.Ok);
                 ct.ThrowIfCancellationRequested();
@@ -530,10 +552,11 @@ namespace PenVirtual
                 {
                     Util.GravarIni(Path.Combine(pastaF, ArquivoEstado), estado);
                     Util.GravarIni(Path.Combine(pastaEstado, ArquivoEstado), estado);
+                    File.WriteAllText(Path.Combine(raiz, "INSTALAR DE NOVO.cmd"), TextoInstalarDeNovo(GuidSistema), new UTF8Encoding(false));
                 }
                 E(etapa++, Nivel.Ok);
                 P(1, "Pronto!");
-                L("Tudo pronto! Reinicie e escolha \"" + NomeBoot + "\" no menu de boot.", Nivel.Ok);
+                L("Tudo pronto! No próximo reinício o PC entra direto na \"" + NomeBoot + "\".", Nivel.Ok);
             }
             catch (Exception ex)
             {
@@ -619,17 +642,10 @@ namespace PenVirtual
             ops.Bcd(loja, "/set", os, "winpe", "yes");
             ops.Bcd(loja, "/set", os, "detecthal", "yes");
             ops.Bcd(loja, "/set", os, "locale", "pt-BR");
-            ops.Bcd(loja, "/displayorder", os, "/addlast");
-            if (!timeoutAntigo.HasValue || timeoutAntigo.Value < 5)
-            {
-                ops.Bcd(loja, "/timeout", "10");
-                if (timeoutAntigo.HasValue)
-                {
-                    int t = timeoutAntigo.Value;
-                    desfazer.Push(new KeyValuePair<string, Action>("Voltando o tempo do menu de boot", () => ops.Bcd(loja, "/timeout", t.ToString())));
-                }
-            }
-            L("Entrada \"" + NomeBoot + "\" criada " + os + " → " + ram, Nivel.Ok);
+            // A entrada NÃO fica fixa no menu de boot: vale só para o próximo reinício (bootsequence).
+            // Assim, quando a instalação reinicia o PC, ele segue para o Windows novo e não volta para o instalador.
+            ops.Bcd(loja, "/bootsequence", os);
+            L("Entrada \"" + NomeBoot + "\" criada " + os + " → " + ram + " (vale para o próximo reinício)", Nivel.Ok);
         }
 
         /// <summary>Faz o próximo reinício entrar direto na instalação (só uma vez).</summary>
@@ -780,15 +796,29 @@ namespace PenVirtual
 "\"" + Rotulo + "\". Deixe-a como está.\r\n\r\n" +
 "Você pode excluir/formatar as outras partições do disco (a do Windows antigo).\r\n\r\n" +
 "COMO USAR\r\n" +
-" 1. Reinicie o PC.\r\n" +
-" 2. No menu de boot, escolha \"" + NomeBoot + "\".\r\n" +
-" 3. Siga a instalação normalmente, como se fosse um pendrive.\r\n\r\n" +
+" 1. Reinicie o PC: ele entra direto na \"" + NomeBoot + "\" (só nesse reinício).\r\n" +
+" 2. Siga a instalação normalmente, como se fosse um pendrive.\r\n" +
+" 3. Quando a instalação reiniciar o PC, ele segue sozinho para o Windows novo.\r\n\r\n" +
+"PRECISA ENTRAR NA INSTALAÇÃO DE NOVO?\r\n" +
+" Clique com o botão direito em \"INSTALAR DE NOVO.cmd\" (nesta unidade) >\r\n" +
+" Executar como administrador. O PC reinicia direto na instalação.\r\n" +
+" Sem Windows funcionando? Na tela de erro da instalação, aperte Shift+F10 e rode o\r\n" +
+" mesmo arquivo pela letra desta unidade (ex.: \"D:\\INSTALAR DE NOVO.cmd\").\r\n\r\n" +
 "SE O INSTALADOR PEDIR UM DRIVER / NÃO ACHAR OS ARQUIVOS\r\n" +
 " Aperte Shift+F10 e digite:  for %d in (C D E F G H I J K L M N O P Q R S T U V W Y Z) do @if exist %d:\\PENVIRTUAL.TAG %d:\\setup.exe\r\n\r\n" +
 "DEPOIS DE INSTALAR\r\n" +
 " Abra " + PastaFerramenta + "\\XerifePenVirtual.exe (nesta unidade) e clique em\r\n" +
 " \"Remover pendrive virtual\" para apagar esta partição e devolver o espaço ao C:.\r\n\r\n" +
 "Criado por Xerife Tech\r\n";
+        }
+
+        static string TextoInstalarDeNovo(string guid)
+        {
+            return "@echo off\r\nrem Xerife PenVirtual: faz o proximo reinicio entrar direto na Instalacao do Windows (precisa de administrador)\r\n" +
+                   "bcdedit /bootsequence " + guid + " >nul 2>&1\r\n" +
+                   "if errorlevel 1 (echo Nao deu certo. Execute como administrador. & pause & exit /b 1)\r\n" +
+                   "echo O PC vai reiniciar direto na instalacao do Windows em 10 segundos...\r\n" +
+                   "shutdown /r /t 10\r\n";
         }
 
         static string TextoInstalarCmd()

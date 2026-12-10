@@ -1,4 +1,4 @@
-<Window x:Class="PenVirtual.MainWindow"
+﻿<Window x:Class="PenVirtual.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Xerife PenVirtual" Width="1180" Height="760" MinWidth="1060" MinHeight="700"
@@ -231,6 +231,28 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="Preset" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#E8EEF7"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="GroupName" Value="preset"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="b" CornerRadius="10" Background="#121927" BorderBrush="#22304A" BorderThickness="1" Padding="11,8">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#2F4A6E"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="#00E676"/>
+                                <Setter TargetName="b" Property="Background" Value="#0D2219"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="Campo" TargetType="TextBox">
             <Setter Property="Background" Value="#0D131E"/>
             <Setter Property="Foreground" Value="#FFFFFF"/>
@@ -456,7 +478,7 @@
                             <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" FontSize="14" Text="Escolha a ISO e a ferramenta cria um pendrive de instalação virtual dentro do seu próprio disco. Depois é só reiniciar."/>
                         </StackPanel>
                         <!-- passos -->
-                        <Grid Grid.Row="1" Margin="0,16,0,14">
+                        <Grid Grid.Row="1" Margin="0,12,0,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
                             </Grid.ColumnDefinitions>
@@ -586,6 +608,7 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                                 <RowDefinition/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
@@ -598,13 +621,20 @@
                                     <TextBlock Style="{StaticResource Sub}" Margin="0,4,16,0" Text="Vira um arquivo de resposta (autounattend.xml) dentro do pendrive virtual: o Windows instala já do seu jeito."/>
                                 </StackPanel>
                             </DockPanel>
-                            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,14,0,12">
+                            <StackPanel Grid.Row="1" Margin="0,12,0,0">
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock x:Name="TxtPresetAtual" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Apagado}"/>
+                                    <TextBlock Style="{StaticResource Rotulo}" Margin="0" Text="PRONTO PARA USAR (um clique marca tudo; depois você pode mudar)"/>
+                                </DockPanel>
+                                <UniformGrid x:Name="GradePresets" Columns="4" Margin="0,0,-8,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,4,0,12">
                                 <RadioButton x:Name="AbaInstalacao" Style="{StaticResource Aba}" GroupName="aba" IsChecked="True" Content="Conta e instalação"/>
                                 <RadioButton x:Name="AbaOtimizacoes" Style="{StaticResource Aba}" GroupName="aba" Content="Otimizações"/>
                                 <RadioButton x:Name="AbaProgramas" Style="{StaticResource Aba}" GroupName="aba" Content="Programas (winget)"/>
                             </StackPanel>
 
-                            <Grid Grid.Row="2" x:Name="AreaPersonalizar">
+                            <Grid Grid.Row="3" x:Name="AreaPersonalizar">
                                 <!-- aba conta -->
                                 <ScrollViewer x:Name="PainelInstalacao" VerticalScrollBarVisibility="Auto">
                                     <Grid Margin="0,0,8,0">
@@ -684,7 +714,7 @@
                                 </Border>
                             </Grid>
 
-                            <Border Grid.Row="3" Margin="0,14,0,0" CornerRadius="12" Background="#0F1520" BorderBrush="#22304A" BorderThickness="1" Padding="16,12">
+                            <Border Grid.Row="4" Margin="0,14,0,0" CornerRadius="12" Background="#0F1520" BorderBrush="#22304A" BorderThickness="1" Padding="16,12">
                                 <DockPanel>
                                     <Button x:Name="BtnCriar" DockPanel.Dock="Right" Style="{StaticResource BtnPrim}">
                                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE88E;  " FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center"/><TextBlock Text="CRIAR PENDRIVE VIRTUAL"/></StackPanel>

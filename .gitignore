@@ -9,3 +9,5 @@ dist/
 plugins-site/
 artigo/
 *.log
+
+resposta-multiboot/
