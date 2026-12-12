@@ -89,7 +89,6 @@ namespace PenVirtual
         string Bcd(string loja, params string[] args);
         void ExportarBcd(string loja, string destino);
         void SuspenderBitLocker(char letra);
-        int InjetarNoBootWim(string bootWim, string pastaArquivos);   // copia a pasta para dentro da imagem do instalador; devolve o índice
         void CopiarArquivo(string de, string para, Action<long> progresso, CancellationToken ct);
         void Esperar(int ms);
     }
@@ -498,39 +497,27 @@ namespace PenVirtual
                 var pers = o.Personalizacao;
                 if (pers != null && pers.Ativa)
                 {
-                    P(0.925, "Criando o arquivo de resposta (autounattend.xml)...");
-                    if (!ops.Simulado) GeradorResposta.GravarTudo(raiz, pers, iso);
-                    L("Arquivo de resposta criado: conta \"" + pers.Usuario + "\", " + pers.Otimizacoes.Count + " otimizações, " + pers.Programas.Count + " programas.", Nivel.Ok);
-                }
-                else L("Instalação padrão (sem arquivo de resposta).", Nivel.Info);
-                // O instalador (X:\sources\setup.exe) procura "$WINDOWS.~BT\Sources" em todas as unidades e, se achar
-                // (resto de atualização do Windows Update), pergunta "Parece que você iniciou uma atualização...".
-                // Um script de partida dentro do boot.wim tira essas pastas do caminho, copia o arquivo de resposta
-                // da raiz do pendrive virtual e só então abre o instalador.
-                P(0.93, "Preparando a partida do instalador (leva 1 a 2 minutos)...");
-                L("Preparando o instalador: limpeza de atualizações pendentes e leitura do arquivo de resposta da raiz...", Nivel.Passo);
-                bool comResposta = pers != null && pers.Ativa;
-                try
-                {
-                    string pastaPartida = Path.Combine(Path.GetTempPath(), "xpv-partida-" + Guid.NewGuid().ToString("N").Substring(0, 8));
-                    if (!ops.Simulado)
+                    // Igual ao winboot: o autounattend.xml vai SÓ na raiz do pendrive virtual. O boot.wim não é alterado.
+                    P(0.93, "Criando o arquivo de resposta (autounattend.xml)...");
+                    try
                     {
-                        string sys32 = Path.Combine(pastaPartida, @"Windows\System32");
-                        Directory.CreateDirectory(sys32);
-                        File.WriteAllText(Path.Combine(sys32, "winpeshl.ini"), TextoWinpeshl(), Encoding.ASCII);
-                        File.WriteAllText(Path.Combine(sys32, ArquivoPartida), TextoPartida(), Encoding.ASCII);
+                        if (!ops.Simulado) GeradorResposta.GravarTudo(raiz, pers, iso);
+                        L("Arquivo de resposta criado na raiz do pendrive virtual: conta \"" + pers.Usuario + "\", " + pers.Otimizacoes.Count + " otimizações, " + pers.Programas.Count + " programas.", Nivel.Ok);
+                        estado["resposta"] = "raiz";
+                        E(etapa++, Nivel.Ok);
                     }
-                    int idx = ops.InjetarNoBootWim(Path.Combine(raiz, @"sources\boot.wim"), pastaPartida);
-                    if (!ops.Simulado) { try { Directory.Delete(pastaPartida, true); } catch { } }
-                    L("Instalador preparado (imagem " + idx + ")." + (comResposta ? " O arquivo de resposta fica na raiz do pendrive virtual." : ""), Nivel.Ok);
-                    estado["resposta"] = comResposta ? "raiz" : "padrao";
-                    E(etapa++, Nivel.Ok);
+                    catch (Exception ex)
+                    {
+                        L("Não consegui criar o arquivo de resposta (" + ex.Message + "). A instalação será a padrão.", Nivel.Aviso);
+                        estado["resposta"] = "falhou";
+                        E(etapa++, Nivel.Aviso);
+                    }
                 }
-                catch (Exception ex)
+                else
                 {
-                    L("Não consegui preparar o boot.wim (" + ex.Message + "). Se o instalador perguntar \"Parece que você iniciou uma atualização\", clique em NÃO.", Nivel.Aviso);
-                    estado["resposta"] = "falhou";
-                    E(etapa++, Nivel.Aviso);
+                    L("Instalação padrão (sem arquivo de resposta).", Nivel.Info);
+                    estado["resposta"] = "padrao";
+                    E(etapa++, Nivel.Ok);
                 }
                 Falha(o, "resposta");
                 ct.ThrowIfCancellationRequested();
@@ -843,70 +830,6 @@ namespace PenVirtual
                    "bcdedit /timeout 30 >nul 2>&1\r\n" +
                    "echo O PC vai reiniciar em 10 segundos. No menu azul, escolha: Instalacao do Windows\r\n" +
                    "shutdown /r /t 10\r\n";
-        }
-
-        public const string ArquivoPartida = "xpv-partida.cmd";
-
-        /// <summary>winpeshl.ini do boot.wim: em vez de abrir o setup direto, roda o script de partida.</summary>
-        public static string TextoWinpeshl()
-        {
-            return "[LaunchApps]\r\n%SYSTEMROOT%\\System32\\cmd.exe, /c %SYSTEMROOT%\\System32\\" + ArquivoPartida + "\r\n";
-        }
-
-        /// <summary>Script que roda no WinPE antes do instalador (ASCII, sem acentos).</summary>
-        public static string TextoPartida()
-        {
-            const string letras = "C D E F G H I J K L M N O P Q R S T U V W Y Z";
-            return
-"@echo off\r\n" +
-"rem Xerife PenVirtual - partida do instalador do Windows\r\n" +
-"title Xerife PenVirtual\r\n" +
-"echo Preparando a instalacao do Windows...\r\n" +
-"wpeinit\r\n" +
-"rem 1) Se ja existe uma instalacao do Windows PELA METADE em algum disco, o PC voltou para o instalador\r\n" +
-"rem    no reinicio do meio da instalacao. Abrir o instalador de novo mostraria \"Parece que voce iniciou uma\r\n" +
-"rem    atualizacao...\". Em vez disso: aponta o boot para o Windows novo e reinicia (a instalacao continua).\r\n" +
-"set \"XPV_CONT=\"\r\n" +
-"for %%d in (" + letras + ") do if exist \"%%d:\\Windows\\System32\\config\\SYSTEM\" call :verificar %%d\r\n" +
-"if defined XPV_CONT goto continuar\r\n" +
-"rem    Nenhuma instalacao pela metade: restos do Windows Update ($WINDOWS.~BT) tambem fazem o instalador\r\n" +
-"rem    fazer a mesma pergunta. Tira essas pastas do caminho (renomeia).\r\n" +
-"for %%d in (" + letras + ") do (\r\n" +
-"  if exist \"%%d:\\$WINDOWS.~BT\\Sources\" (\r\n" +
-"    if exist \"%%d:\\$WINDOWS.~BT-xpv-antigo\" rd /s /q \"%%d:\\$WINDOWS.~BT-xpv-antigo\"\r\n" +
-"    ren \"%%d:\\$WINDOWS.~BT\" \"$WINDOWS.~BT-xpv-antigo\" || rd /s /q \"%%d:\\$WINDOWS.~BT\"\r\n" +
-"  )\r\n" +
-"  if exist \"%%d:\\$Windows.~WS\\Sources\" (\r\n" +
-"    if exist \"%%d:\\$Windows.~WS-xpv-antigo\" rd /s /q \"%%d:\\$Windows.~WS-xpv-antigo\"\r\n" +
-"    ren \"%%d:\\$Windows.~WS\" \"$Windows.~WS-xpv-antigo\" || rd /s /q \"%%d:\\$Windows.~WS\"\r\n" +
-"  )\r\n" +
-")\r\n" +
-"rem 2) Arquivo de resposta: fica na raiz do pendrive virtual; copia para X:\\ (onde o instalador procura)\r\n" +
-"for %%d in (" + letras + ") do if exist \"%%d:\\PENVIRTUAL.TAG\" if exist \"%%d:\\autounattend.xml\" copy /y \"%%d:\\autounattend.xml\" X:\\autounattend.xml >nul\r\n" +
-"rem 3) Abre o instalador e espera ele terminar\r\n" +
-"start \"\" /wait X:\\sources\\setup.exe\r\n" +
-":espera\r\n" +
-"tasklist /fi \"imagename eq setup.exe\" | find /i \"setup.exe\" >nul && (ping -n 6 127.0.0.1 >nul & goto espera)\r\n" +
-"tasklist /fi \"imagename eq SetupHost.exe\" | find /i \"SetupHost.exe\" >nul && (ping -n 6 127.0.0.1 >nul & goto espera)\r\n" +
-"wpeutil reboot\r\n" +
-"exit /b\r\n" +
-"\r\n" +
-":verificar\r\n" +
-"reg load HKLM\\XPVSYS \"%1:\\Windows\\System32\\config\\SYSTEM\" >nul 2>&1 || exit /b\r\n" +
-"reg query HKLM\\XPVSYS\\Setup /v SystemSetupInProgress 2>nul | find \"0x1\" >nul && set \"XPV_CONT=%1\"\r\n" +
-"reg query HKLM\\XPVSYS\\Setup /v OOBEInProgress 2>nul | find \"0x1\" >nul && set \"XPV_CONT=%1\"\r\n" +
-"reg query HKLM\\XPVSYS\\Setup /v CmdLine 2>nul | find /i \"windeploy\" >nul && set \"XPV_CONT=%1\"\r\n" +
-"reg unload HKLM\\XPVSYS >nul 2>&1\r\n" +
-"exit /b\r\n" +
-"\r\n" +
-":continuar\r\n" +
-"echo.\r\n" +
-"echo A instalacao do Windows ja comecou neste PC (unidade %XPV_CONT%:). Continuando de onde parou...\r\n" +
-"bcdboot %XPV_CONT%:\\Windows >nul 2>&1\r\n" +
-"bcdedit /deletevalue {bootmgr} bootsequence >nul 2>&1\r\n" +
-"for %%d in (" + letras + ") do if exist \"%%d:\\" + PastaFerramenta + "\\" + ArquivoEstado + "\" for /f \"tokens=1,* delims==\" %%a in ('type \"%%d:\\" + PastaFerramenta + "\\" + ArquivoEstado + "\"') do if /i \"%%a\"==\"guidOs\" bcdedit /displayorder %%b /remove >nul 2>&1\r\n" +
-"ping -n 4 127.0.0.1 >nul\r\n" +
-"wpeutil reboot\r\n";
         }
 
         static string TextoInstalarCmd()

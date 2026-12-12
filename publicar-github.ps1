@@ -41,10 +41,10 @@ $notas = @"
 
 Instale o Windows 10 ou 11 **sem pendrive**: o programa cria um pendrive de instalação virtual dentro do seu próprio disco e coloca **"Instalação do Windows"** no menu de boot.
 
-**Novidades da 1.0.2**
+**Novidades da 1.0.3**
 - Boot no mesmo estilo do pendrive de verdade: ao reiniciar, escolha **"Instalação do Windows"** no menu azul (fica 30 segundos na tela).
-- O arquivo de resposta fica na raiz do pendrive virtual, ao lado do setup.
-- **Corrigido:** em alguns PCs, no reinício do meio da instalação, aparecia a mensagem "Parece que você iniciou uma atualização e inicializou da mídia de instalação" e a instalação não continuava. Agora o PC segue sozinho para o Windows novo até o fim. Se você usa a 1.0.1, baixe esta versão.
+- O arquivo de resposta (autounattend.xml) fica só na raiz do pendrive virtual, ao lado do setup. O instalador do Windows fica do jeito original da ISO.
+- **Corrigido:** em alguns PCs, no reinício do meio da instalação, aparecia a mensagem "Parece que você iniciou uma atualização e inicializou da mídia de instalação" e a instalação não continuava. Agora o PC segue sozinho para o Windows novo até o fim. Se você usa uma versão anterior, baixe esta.
 
 **Presets prontos**
 Na tela Personalizar, um clique marca tudo de uma vez (depois você ainda pode mudar o que quiser):

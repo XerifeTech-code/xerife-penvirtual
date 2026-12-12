@@ -631,8 +631,7 @@ Read-Host '  Enter para fechar'");
             var bom = new UTF8Encoding(true);
             string xml = Xml(p, iso);
             string pos = Path.Combine(raiz, Motor.PastaFerramenta, PastaPos);
-            string oem = Path.Combine(raiz, @"sources\$OEM$\$$\Setup\Scripts\Xerife");
-            foreach (var pasta in new[] { pos, oem })
+            foreach (var pasta in new[] { pos })
             {
                 Directory.CreateDirectory(pasta);
                 File.WriteAllText(Path.Combine(pasta, "especializar.ps1"), ScriptEspecializar(p), bom);
@@ -640,7 +639,6 @@ Read-Host '  Enter para fechar'");
                 if (p.Programas.Count > 0) File.WriteAllText(Path.Combine(pasta, "instalar-programas.ps1"), ScriptInstalarProgramas(p), bom);
             }
             File.WriteAllText(Path.Combine(raiz, "autounattend.xml"), xml, new UTF8Encoding(false));
-            File.WriteAllText(Path.Combine(raiz, @"sources\autounattend.xml"), xml, new UTF8Encoding(false));
             File.WriteAllText(Path.Combine(pos, "autounattend.xml"), xml, new UTF8Encoding(false));
             return Path.Combine(raiz, "autounattend.xml");
         }

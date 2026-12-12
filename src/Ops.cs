@@ -305,34 +305,6 @@ if ($t -ne $p.Size) { Resize-Partition -DiskNumber {D} -PartitionNumber $p.Parti
             if (c != 0) throw new Exception("Não consegui pausar o BitLocker: " + LimparErro(s));
         }
 
-        public int InjetarNoBootWim(string bootWim, string pastaArquivos)
-        {
-            var d = Chaves(Ps(@"
-$wim = {W}
-$mnt = Join-Path $env:TEMP ('xpv-wim-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
-New-Item -ItemType Directory -Force -Path $mnt | Out-Null
-$imgs = @(Get-WindowsImage -ImagePath $wim)
-$idx = ($imgs | Where-Object { $_.ImageName -match 'Setup' } | Select-Object -Last 1).ImageIndex
-if (-not $idx) { $idx = $imgs.Count }
-Set-ItemProperty -LiteralPath $wim -Name IsReadOnly -Value $false
-Mount-WindowsImage -ImagePath $wim -Index $idx -Path $mnt | Out-Null
-$ok = $false
-try { Copy-Item -Path (Join-Path {X} '*') -Destination $mnt -Recurse -Force; $ok = $true }
-finally {
-  [GC]::Collect()
-  $feito = $false
-  for ($i = 0; $i -lt 6 -and -not $feito; $i++) {
-    try {
-      if ($ok) { Dismount-WindowsImage -Path $mnt -Save -ErrorAction Stop | Out-Null } else { Dismount-WindowsImage -Path $mnt -Discard -ErrorAction Stop | Out-Null }
-      $feito = $true
-    } catch { if ($i -eq 5) { throw } ; Start-Sleep -Seconds 3 }
-  }
-  Remove-Item -LiteralPath $mnt -Recurse -Force -ErrorAction SilentlyContinue
-}
-'INDICE=' + $idx".Replace("{W}", Q(bootWim)).Replace("{X}", Q(pastaArquivos)), 1800000));
-            return (int)N(d, "INDICE");
-        }
-
         public void CopiarArquivo(string de, string para, Action<long> progresso, CancellationToken ct)
         {
             const int BUF = 4 * 1024 * 1024;
@@ -500,8 +472,6 @@ finally {
         }
 
         public void SuspenderBitLocker(char letra) { Dorme(400); }
-        public int InjetarNoBootWim(string bootWim, string pastaArquivos) { Dorme(4000); return 2; }
-
         public void CopiarArquivo(string de, string para, Action<long> progresso, CancellationToken ct)
         {
             long tam = 0;
