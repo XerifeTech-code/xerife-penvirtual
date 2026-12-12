@@ -156,11 +156,11 @@ static class Testes
 
         Secao("Criar pendrive virtual (UEFI, simulado)");
         var pers = new Personalizacao { Usuario = "Teste" };
-        var s1 = new OpsSimulada { Velocidade = 0 };
+        var s1 = new OpsSimulada { Velocidade = 0 }; s1.RestosAtualizacao.Add(@"C:\$WINDOWS.~BT");
         long cAntes = s1.Disco.First(p => p.Letra == 'C').Tamanho;
         var m1 = new Motor(s1);
-        var etapas = new List<string>();
-        m1.Etapa += (i, n) => etapas.Add(i + ":" + n);
+        var etapas = new List<string>(); var logCriar = new List<string>();
+        m1.Etapa += (i, n) => etapas.Add(i + ":" + n); m1.Log += (msg, nv) => logCriar.Add(msg);
         Ex("criar sem erro", () => m1.Criar(new Opcoes { Iso = Path.Combine(pasta, "iso-ok"), Personalizacao = pers }, CancellationToken.None));
         var c = s1.Disco.First(p => p.Letra == 'C');
         var pv = s1.Disco.FirstOrDefault(p => p.Tipo == "PenVirtual");
@@ -169,6 +169,7 @@ static class Testes
         T("pendrive tem 10 GB", pv != null && pv.Tamanho == 10 * Util.GB);
         T("pendrive fica colado depois do C:", pv != null && pv.Offset == c.Fim);
         T("partição de recuperação intacta", s1.Disco.Any(p => p.Tipo == "Recovery" && p.Offset == c.Offset + cAntes));
+        T("apaga restos de atualização do Windows Update antes do boot", s1.RestosAtualizacao.Count == 0 && logCriar.Any(x => x.Contains("$WINDOWS.~BT")), string.Join(" | ", logCriar.Where(x => x.Contains("atualiza"))));
         T("8 etapas concluídas", Enumerable.Range(0, 8).All(i => etapas.Contains(i + ":Ok")), string.Join(",", etapas));
         string bcd = string.Join("\n", s1.ComandosBcd);
         T("cria o dispositivo ramdisk", bcd.Contains("/create /d " + Motor.MarcaDispositivo + " /device"));
@@ -177,8 +178,8 @@ static class Testes
         T("usa o boot.wim do pendrive", bcd.Contains("device ramdisk=[P:]\\sources\\boot.wim,{") && bcd.Contains("osdevice ramdisk=[P:]\\sources\\boot.wim,{"));
         T("UEFI usa winload.efi", bcd.Contains("path \\windows\\system32\\boot\\winload.efi"));
         T("modo WinPE ligado", bcd.Contains("winpe yes"));
-        T("vale só para o próximo reinício (bootsequence)", bcd.Contains("/bootsequence {"));
-        T("não fica fixo no menu nem mexe no tempo do menu", !bcd.Contains("/displayorder") && !bcd.Contains("/timeout"));
+        T("NÃO força o próximo reinício (sem bootsequence, igual ao winboot)", !bcd.Contains("/bootsequence"));
+        T("entra no fim do menu de boot com 30 segundos", bcd.Contains("/displayorder {") && bcd.Contains("/addlast") && bcd.Contains("/timeout 30"));
         T("faz cópia do boot antes", bcd.Contains("/export"));
         T("2 objetos no BCD", s1.EntradasBcd.Count == 2);
         T("estado guarda os GUIDs", m1.UltimoEstado != null && m1.UltimoEstado.ContainsKey("guidOs") && m1.UltimoEstado.ContainsKey("guidDev"));
@@ -190,7 +191,7 @@ static class Testes
         T("partição do pendrive sumiu", !s1.Disco.Any(p => p.Tipo == "PenVirtual"));
         T("C: voltou ao tamanho original", c.Tamanho == cAntes, Util.Tam(c.Tamanho));
         T("entradas do BCD apagadas", s1.EntradasBcd.Count == 0);
-        T("remoção não mexe no tempo do menu", !s1.ComandosBcd.Any(x => x.Contains("/timeout")));
+        T("remoção devolve o tempo do menu", s1.ComandosBcd.Any(x => x.Contains("/timeout")));
 
         Secao("BIOS (Legacy)");
         var s2 = new OpsSimulada(475 * Util.GB, uefi: false) { Velocidade = 0 };
@@ -251,6 +252,50 @@ static class Testes
         string xml3 = GeradorResposta.Xml(p3, iso);
         T("opções desligadas não entram", !xml3.Contains("BypassTPMCheck") && !xml3.Contains("BypassNRO") && !xml3.Contains("<ProductKey>"));
         T("XML com tudo desligado é válido", Valido(xml3));
+
+        Secao("Partida do instalador (evita \"Parece que você iniciou uma atualização\")");
+        {
+            string cmd = Motor.TextoPartida(), ini = Motor.TextoWinpeshl();
+            T("winpeshl.ini abre o script de partida", ini.StartsWith("[LaunchApps]") && ini.Contains(Motor.ArquivoPartida));
+            T("script de partida é só ASCII", cmd.All(ch => ch < 128));
+            T("script abre X:\\sources\\setup.exe e espera", cmd.Contains("start \"\" /wait X:\\sources\\setup.exe") && cmd.Contains("wpeutil reboot"));
+            // roda o script de verdade numa unidade falsa (subst) com resto de atualização e o pendrive virtual
+            string u = Path.Combine(pasta, "partida-unidade"), xdir = Path.Combine(pasta, "partida-x");
+            if (Directory.Exists(u)) Directory.Delete(u, true);
+            Directory.CreateDirectory(Path.Combine(u, @"$WINDOWS.~BT\Sources\Panther")); Directory.CreateDirectory(Path.Combine(u, @"$Windows.~WS\Sources"));
+            Directory.CreateDirectory(xdir);
+            File.WriteAllText(Path.Combine(u, "PENVIRTUAL.TAG"), "x"); File.WriteAllText(Path.Combine(u, "autounattend.xml"), "<resposta/>");
+            char livre = "QRSTUVWYZ".First(c => !Directory.Exists(c + ":\\"));
+            Rodar(OpsReal.Sys("subst.exe"), livre + ": \"" + u + "\"");
+            try
+            {
+                string teste = cmd.Replace("wpeinit\r\n", "").Replace("start \"\" /wait X:\\sources\\setup.exe", "echo setup").Replace("wpeutil reboot", "echo fim")
+                                  .Replace("X:\\autounattend.xml", "\"" + xdir + "\\autounattend.xml\"").Replace("C D E F G H I J K L M N O P Q R S T U V W Y Z", livre.ToString());
+                string arq = Path.Combine(pasta, "partida-teste.cmd"); File.WriteAllText(arq, teste, Encoding.ASCII);
+                string saida = Rodar(OpsReal.Sys("cmd.exe"), "/c \"" + arq + "\"");
+                T("pasta $WINDOWS.~BT\\Sources sai do caminho", !Directory.Exists(livre + @":\$WINDOWS.~BT") && Directory.Exists(livre + @":\$WINDOWS.~BT-xpv-antigo\Sources\Panther"), saida);
+                T("pasta $Windows.~WS\\Sources sai do caminho", !Directory.Exists(livre + @":\$Windows.~WS") && Directory.Exists(livre + @":\$Windows.~WS-xpv-antigo"));
+                T("arquivo de resposta da raiz vai para X:\\", File.Exists(Path.Combine(xdir, "autounattend.xml")) && File.ReadAllText(Path.Combine(xdir, "autounattend.xml")).Contains("<resposta/>"));
+                T("chega a abrir o instalador", saida.Contains("setup") && saida.Contains("fim"), saida);
+                // 2ª vez (pasta antiga já existe e aparece outra pendente): continua funcionando
+                Directory.CreateDirectory(Path.Combine(u, @"$WINDOWS.~BT\Sources"));
+                Rodar(OpsReal.Sys("cmd.exe"), "/c \"" + arq + "\"");
+                T("funciona de novo com resto antigo já renomeado", !Directory.Exists(livre + @":\$WINDOWS.~BT"));
+                // 3) Instalação pela metade (PC voltou ao instalador no reinício do meio): NÃO abre o instalador,
+                //    NÃO mexe no $WINDOWS.~BT da instalação e manda o boot para o Windows novo.
+                Directory.CreateDirectory(Path.Combine(u, @"Windows\System32\config")); File.WriteAllText(Path.Combine(u, @"Windows\System32\config\SYSTEM"), "x");
+                Directory.CreateDirectory(Path.Combine(u, @"$WINDOWS.~BT\Sources\Panther"));
+                string meio = teste.Replace("call :verificar %%d", "set \"XPV_CONT=%%d\"").Replace("bcdboot ", "echo BCDBOOT ").Replace("bcdedit ", "echo BCDEDIT ").Replace(" >nul 2>&1\r\n", "\r\n");
+                File.WriteAllText(arq, meio, Encoding.ASCII);
+                string s3 = Rodar(OpsReal.Sys("cmd.exe"), "/c \"" + arq + "\"");
+                T("instalação pela metade: segue para o Windows novo (bcdboot)", s3.Contains("BCDBOOT " + livre + ":\\Windows") && s3.Contains("fim"), s3);
+                T("instalação pela metade: NÃO abre o instalador de novo", !s3.Contains("setup\r\n") && !s3.Split('\n').Any(l => l.Trim() == "setup"), s3);
+                T("instalação pela metade: não mexe no $WINDOWS.~BT dela", Directory.Exists(livre + @":\$WINDOWS.~BT\Sources\Panther"));
+                T("instalação pela metade: apaga reinício forçado antigo", s3.Contains("BCDEDIT /deletevalue {bootmgr} bootsequence"));
+                T("script detecta instalação pela metade pelo registro", cmd.Contains("SystemSetupInProgress") && cmd.Contains("OOBEInProgress") && cmd.Contains("windeploy"));
+            }
+            finally { Rodar(OpsReal.Sys("subst.exe"), livre + ": /d"); }
+        }
 
         Secao("Scripts embutidos no arquivo de resposta (sem depender de $OEM$)");
         T("comando de extração cabe no limite de 259 caracteres", GeradorResposta.ComandoExtrair.Length <= 259, GeradorResposta.ComandoExtrair.Length + " caracteres");
@@ -483,18 +528,20 @@ static class Testes
         T("scripts de pós-instalação ($OEM$)", File.Exists(r + "sources\\$OEM$\\$$\\Setup\\Scripts\\Xerife\\especializar.ps1") && File.Exists(r + "sources\\$OEM$\\$$\\Setup\\Scripts\\Xerife\\primeiro-logon.ps1"));
         T("cópia da ferramenta no pendrive", File.Exists(r + "XerifePenVirtual\\XerifePenVirtual.exe"));
         T("estado salvo no pendrive", File.Exists(r + "XerifePenVirtual\\estado.ini"));
-        T("leia-me, INSTALAR.cmd e INSTALAR DE NOVO.cmd", File.Exists(r + "LEIA-ME - PENDRIVE VIRTUAL.txt") && File.Exists(r + "INSTALAR.cmd") && File.Exists(r + "INSTALAR DE NOVO.cmd") && File.ReadAllText(r + "INSTALAR DE NOVO.cmd").Contains("/bootsequence " + m.GuidSistema));
-        // o arquivo de resposta foi parar DENTRO do boot.wim (imagem 2)?
+        T("leia-me, INSTALAR.cmd e INSTALAR DE NOVO.cmd", File.Exists(r + "LEIA-ME - PENDRIVE VIRTUAL.txt") && File.Exists(r + "INSTALAR.cmd") && File.Exists(r + "INSTALAR DE NOVO.cmd") && File.ReadAllText(r + "INSTALAR DE NOVO.cmd").Contains("/displayorder " + m.GuidSistema));
+        // boot.wim (imagem 2): tem o script de partida e NÃO tem o arquivo de resposta (ele fica só na raiz)
         string mnt = Path.Combine(pasta, "mnt-conferir");
         mnt += DateTime.Now.ToString("HHmmss");
         Directory.CreateDirectory(mnt);
-        string dentro = Ps("Mount-WindowsImage -ImagePath '" + r + "sources\\boot.wim' -Index 2 -Path '" + mnt + "' -ReadOnly | Out-Null; Test-Path '" + mnt + "\\autounattend.xml'; [GC]::Collect(); Start-Sleep 2; for ($i=0; $i -lt 5; $i++) { try { Dismount-WindowsImage -Path '" + mnt + "' -Discard -ErrorAction Stop | Out-Null; break } catch { Start-Sleep 3 } }");
-        T("autounattend.xml dentro do boot.wim (imagem Setup)", dentro.Contains("True"), dentro.Trim());
+        string dentro = Ps("Mount-WindowsImage -ImagePath '" + r + "sources\\boot.wim' -Index 2 -Path '" + mnt + "' -ReadOnly | Out-Null; 'XML=' + (Test-Path '" + mnt + "\\autounattend.xml'); 'INI=' + (Test-Path '" + mnt + "\\Windows\\System32\\winpeshl.ini'); 'CMD=' + (Test-Path '" + mnt + "\\Windows\\System32\\xpv-partida.cmd'); [GC]::Collect(); Start-Sleep 2; for ($i=0; $i -lt 5; $i++) { try { Dismount-WindowsImage -Path '" + mnt + "' -Discard -ErrorAction Stop | Out-Null; break } catch { Start-Sleep 3 } }");
+        T("boot.wim tem winpeshl.ini e o script de partida", dentro.Contains("INI=True") && dentro.Contains("CMD=True"), dentro.Trim());
+        T("arquivo de resposta NÃO fica dentro do boot.wim", dentro.Contains("XML=False"), dentro.Trim());
+        T("arquivo de resposta na raiz do pendrive", File.Exists(r + "autounattend.xml"));
         string bcdCopia = Rodar(OpsReal.Sys("bcdedit.exe"), "/store \"" + loja + "\" /enum all /v");
         T("entrada \"" + Motor.NomeBoot + "\" no boot (cópia)", bcdCopia.Contains(Motor.NomeBoot) || bcdCopia.Contains("Instala"));
         T("entrada aponta para o boot.wim do pendrive", bcdCopia.ToLowerInvariant().Contains("\\sources\\boot.wim"));
         T("dispositivo ramdisk com boot.sdi", bcdCopia.Contains("\\boot\\boot.sdi"));
-        T("marcada para o próximo reinício (bootmgr)", Util.BlocosBcd(bcdCopia).Any(b => b.Contains("{bootmgr}") && b.Contains(m.GuidSistema)) || Util.BlocosBcd(Rodar(OpsReal.Sys("bcdedit.exe"), "/store \"" + loja + "\" /enum {bootmgr} /v")).Any(b => b.ToLowerInvariant().Contains(m.GuidSistema)));
+        T("no menu de boot (bootmgr)", Util.BlocosBcd(Rodar(OpsReal.Sys("bcdedit.exe"), "/store \"" + loja + "\" /enum {bootmgr} /v")).Any(b => b.ToLowerInvariant().Contains(m.GuidSistema) && !b.ToLowerInvariant().Contains("bootsequence")));
         T("arquivos do usuário intactos", Hash(letra + @":\Meus Arquivos\foto.jpg") == hashFoto);
         T("ISO desmontada no fim", !Ps("(Get-DiskImage -ImagePath '" + isoArq + "').Attached").Contains("True"));
 

@@ -124,7 +124,7 @@ namespace PenVirtual
                 { BtnCancelar.IsEnabled = false; BtnCancelar.Content = "Cancelando..."; cts.Cancel(); }
             };
             BtnErroVoltar.Click += (s, a) => { NavProgresso.Visibility = Visibility.Collapsed; NavCriar.IsChecked = true; };
-            BtnDepois.Click += (s, a) => Aviso("Tudo certo!", "Quando quiser instalar, é só reiniciar: o PC entra direto na \"" + Motor.NomeBoot + "\" (só nesse reinício).\n\nLembrete: na instalação, não apague a partição " + Motor.Rotulo + ".");
+            BtnDepois.Click += (s, a) => Aviso("Tudo certo!", "Quando quiser instalar, é só reiniciar e, no menu azul (30 segundos), escolher \"" + Motor.NomeBoot + "\".\n\nQuando a própria instalação reiniciar o PC, não escolha nada: ele segue sozinho para o Windows novo.\n\nLembrete: na instalação, não apague a partição " + Motor.Rotulo + ".");
             BtnReiniciar.Click += (s, a) => Reiniciar();
 
             BtnProcurarDeNovo.Click += (s, a) => AtualizarRemover();
@@ -556,7 +556,7 @@ namespace PenVirtual
                 "Diminuir a unidade " + vol.Letra + ": em " + Util.Tam(tamanhoPlanejado) + " (seus arquivos não são tocados)",
                 "Criar a partição " + Motor.Rotulo + " e copiar a ISO (" + Util.Tam(iso.Bytes) + ")",
                 pers.Ativa ? "Gravar o arquivo de resposta com suas escolhas" : "Instalação padrão, sem arquivo de resposta",
-                "Criar a entrada \"" + Motor.NomeBoot + "\" para o próximo reinício",
+                "Criar a entrada \"" + Motor.NomeBoot + "\" no menu de boot",
             };
             var corpo = new StackPanel();
             foreach (var t in itens)
@@ -631,7 +631,7 @@ namespace PenVirtual
             TxtProgTitulo.Text = ops.Simulado ? "Simulação concluída com sucesso!" : "Pendrive virtual pronto!";
             TxtProgSub.Text = ops.Simulado ? "Todas as etapas passaram. No modo real, o PC estaria pronto para instalar." : "Agora é só reiniciar e escolher \"" + Motor.NomeBoot + "\".";
             TxtFimTitulo.Text = ops.Simulado ? "Simulação OK (nada foi alterado)" : "Pendrive virtual " + letra + ": pronto!";
-            TxtFimTexto.Text = "No próximo reinício o PC entra direto na instalação e depois segue sozinho para o Windows novo. Na instalação, NÃO apague a partição " + Motor.Rotulo + "."
+            TxtFimTexto.Text = "Ao reiniciar, escolha \"" + Motor.NomeBoot + "\" no menu azul. Quando a instalação reiniciar o PC, não escolha nada: ele segue sozinho para o Windows novo. Na instalação, NÃO apague a partição " + Motor.Rotulo + "."
                 + (pers.Ativa && !ops.Simulado ? " A conta \"" + pers.Usuario + "\" e suas escolhas serão aplicadas sozinhas." : "");
             CartaoFim.Visibility = Visibility.Visible;
             if (ops.Simulado)
@@ -663,10 +663,10 @@ namespace PenVirtual
         {
             if (ops.Simulado)
             {
-                Aviso("Simulação", "No modo real, o PC reiniciaria agora e entraria direto na \"" + Motor.NomeBoot + "\" (só desta vez; quando a instalação reiniciar, o PC segue sozinho para o Windows novo).");
+                Aviso("Simulação", "No modo real, o PC reiniciaria agora e mostraria o menu azul com \"" + Motor.NomeBoot + "\" (quando a instalação reiniciar, o PC segue sozinho para o Windows novo).");
                 return;
             }
-            if (!Confirmar("Reiniciar agora?", "Salve o que estiver aberto. O PC vai reiniciar e entrar direto na instalação do Windows.\n\nLembrete: não apague a partição " + Motor.Rotulo + " na instalação.")) return;
+            if (!Confirmar("Reiniciar agora?", "Salve o que estiver aberto. O PC vai reiniciar. No menu azul, escolha \"" + Motor.NomeBoot + "\" (você tem 30 segundos).\n\nLembrete: não apague a partição " + Motor.Rotulo + " na instalação.")) return;
             try
             {
                 if (!string.IsNullOrEmpty(motor.GuidSistema)) motor.BootProximaVez(null, motor.GuidSistema);
@@ -806,7 +806,7 @@ namespace PenVirtual
                 new[] { "", "1. Escolha a ISO", "Baixe a ISO oficial do Windows 10 ou 11 no site da Microsoft e arraste para a ferramenta." },
                 new[] { "", "2. Ela diminui o disco", "A ferramenta tira 10 GB do C: (sem apagar nada) e cria a partição " + Motor.Rotulo + "." },
                 new[] { "", "3. Copia a ISO", "Os arquivos de instalação vão para essa partição, como se fosse um pendrive. Uma cópia da ferramenta vai junto." },
-                new[] { "", "4. Entrada no boot", "No próximo reinício o PC entra direto na \"" + Motor.NomeBoot + "\". Depois segue sozinho para o Windows novo." },
+                new[] { "", "4. Entrada no boot", "Ao reiniciar, aparece um menu azul: escolha \"" + Motor.NomeBoot + "\". Depois o PC segue sozinho para o Windows novo." },
                 new[] { "", "5. Do seu jeito", "Na aba Personalizar: conta local, sem TPM, sem internet, otimizações e programas pelo winget." },
                 new[] { "", "6. Depois, remova", "Com o Windows novo pronto, abra " + Motor.PastaFerramenta + "\\XerifePenVirtual.exe no pendrive virtual e clique em Remover: o espaço volta para o C:." },
             };

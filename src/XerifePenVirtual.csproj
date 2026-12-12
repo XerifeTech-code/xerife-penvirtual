@@ -9,7 +9,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>icone.ico</ApplicationIcon>
     <PlatformTarget>x64</PlatformTarget>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Product>Xerife PenVirtual</Product>
     <Company>Xerife Tech</Company>
     <Copyright>Xerife Tech</Copyright>

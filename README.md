@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-1.0.1-22E1FF?style=for-the-badge" alt="Versão 1.0.1">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-1.0.2-22E1FF?style=for-the-badge" alt="Versão 1.0.2">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2B2B2B?style=for-the-badge&logo=windows" alt="Windows 10 e 11">
   <img src="https://img.shields.io/badge/idioma-pt--BR-3DFF9A?style=for-the-badge" alt="Português do Brasil">
   <img src="https://img.shields.io/badge/pre%C3%A7o-gr%C3%A1tis-FFD34D?style=for-the-badge" alt="Grátis">
@@ -70,7 +70,7 @@ Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informa
 | **2. Escolha de onde tirar o espaço** | Por padrão, 10 GB do C:. A barra mostra como o disco vai ficar. |
 | **3. Personalize (opcional)** | Conta local, pular requisitos, otimizações e programas. Veja abaixo. |
 | **4. Criar pendrive virtual** | Leva poucos minutos. Se algo falhar no meio, **ele desfaz tudo sozinho**. |
-| **5. Reiniciar e instalar** | O botão reinicia direto na "Instalação do Windows". |
+| **5. Reiniciar e instalar** | O botão reinicia o PC; no menu azul, escolha "Instalação do Windows". |
 
 ![Criação do pendrive virtual em andamento](docs/06-progresso.png)
 
@@ -123,7 +123,7 @@ Com o Windows novo instalado, abra `XerifePenVirtual\XerifePenVirtual.exe` dentr
 
 **Posso usar uma ISO modificada?** Pode, desde que tenha `sources\boot.wim` e `sources\install.wim` ou `install.esd`. ISO de ARM64 não roda em PC x64 e o programa avisa.
 
-**E se o PC não mostrar o menu de boot?** O programa aumenta o tempo do menu para 10 segundos e o botão "Reiniciar e instalar" já entra direto na instalação na próxima vez.
+**E se o PC não mostrar o menu de boot?** O programa deixa o menu na tela por 30 segundos. Quando a própria instalação reiniciar o PC, não escolha nada: ele segue sozinho para o Windows novo.
 
 **É pago?** Não. O Xerife PenVirtual é **totalmente gratuito**. Ele mostra anúncios discretos de patrocinadores; quem quiser tirá-los pode apoiar com um Pix de R$ 10 e recebe uma **chave de apoio** que vale em qualquer computador. É só apoio: o programa é completo para todos.
 
@@ -132,7 +132,7 @@ Com o Windows novo instalado, abra `XerifePenVirtual\XerifePenVirtual.exe` dentr
 - **C# / WPF (.NET Framework 4.8)**, um único `.exe` portátil.
 - Partições pelos cmdlets de armazenamento do Windows (`Resize-Partition`, `New-Partition`, `Format-Volume`).
 - Boot por **ramdisk**: a entrada "Instalação do Windows" carrega o `sources\boot.wim` direto da partição (`bcdedit`, com `winload.efi` ou `winload.exe`).
-- O `autounattend.xml` é injetado dentro do `boot.wim` (DISM) para o Setup achá-lo sozinho; os scripts de pós-instalação vão por `$OEM$`.
+- O `autounattend.xml` fica só na raiz do pendrive virtual, ao lado do `setup.exe`; os scripts de pós-instalação vão embutidos nele.
 - Testes: `testes\Testes.exe --sim` (98 verificações num disco simulado) e `--vhd` (40 verificações num disco virtual VHDX de verdade, conferindo que o boot do PC fica igual).
 
 ## Compilar a partir do código

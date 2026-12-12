@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -197,6 +197,31 @@ for ($k = 0; $k -lt 30 -and -not $l; $k++) { $l = ($i | Get-Volume -ErrorAction 
             Ps("Dismount-DiskImage -ImagePath " + Q(iso) + " | Out-Null");
         }
 
+        /// <summary>Apaga restos de atualização do Windows Update ($WINDOWS.~BT / $Windows.~WS) das unidades fixas.
+        /// Com eles no disco, o instalador pergunta "Parece que você iniciou uma atualização...". Devolve o que tirou.</summary>
+        public List<string> LimparAtualizacaoPendente()
+        {
+            var feito = new List<string>();
+            foreach (var d in DriveInfo.GetDrives())
+            {
+                try { if (d.DriveType != DriveType.Fixed || !d.IsReady) continue; } catch { continue; }
+                foreach (var nome in new[] { "$WINDOWS.~BT", "$Windows.~WS" })
+                {
+                    string p = Path.Combine(d.RootDirectory.FullName, nome);
+                    if (!Directory.Exists(p)) continue;
+                    int c;
+                    try
+                    {
+                        Executar(Sys("cmd.exe"), "/c attrib -h -s -r \"" + p + "\" & takeown /f \"" + p + "\" /r /d s >nul 2>&1 & icacls \"" + p + "\" /grant *S-1-5-32-544:F /t /c /q >nul 2>&1 & rd /s /q \"" + p + "\"", out c);
+                    }
+                    catch { }
+                    if (Directory.Exists(p)) { try { Directory.Move(p, p + "-xpv-antigo-" + DateTime.Now.ToString("yyyyMMddHHmmss")); } catch { } }
+                    if (!Directory.Exists(p)) feito.Add(p);
+                }
+            }
+            return feito;
+        }
+
         public void Encolher(int disco, int particao, long novoTamanho)
         {
             Ps("Resize-Partition -DiskNumber " + disco + " -PartitionNumber " + particao + " -Size " + novoTamanho);
@@ -280,7 +305,7 @@ if ($t -ne $p.Size) { Resize-Partition -DiskNumber {D} -PartitionNumber $p.Parti
             if (c != 0) throw new Exception("Não consegui pausar o BitLocker: " + LimparErro(s));
         }
 
-        public int InjetarNoBootWim(string bootWim, string arquivoXml)
+        public int InjetarNoBootWim(string bootWim, string pastaArquivos)
         {
             var d = Chaves(Ps(@"
 $wim = {W}
@@ -292,7 +317,7 @@ if (-not $idx) { $idx = $imgs.Count }
 Set-ItemProperty -LiteralPath $wim -Name IsReadOnly -Value $false
 Mount-WindowsImage -ImagePath $wim -Index $idx -Path $mnt | Out-Null
 $ok = $false
-try { Copy-Item -LiteralPath {X} -Destination (Join-Path $mnt 'autounattend.xml') -Force; $ok = $true }
+try { Copy-Item -Path (Join-Path {X} '*') -Destination $mnt -Recurse -Force; $ok = $true }
 finally {
   [GC]::Collect()
   $feito = $false
@@ -304,7 +329,7 @@ finally {
   }
   Remove-Item -LiteralPath $mnt -Recurse -Force -ErrorAction SilentlyContinue
 }
-'INDICE=' + $idx".Replace("{W}", Q(bootWim)).Replace("{X}", Q(arquivoXml)), 1800000));
+'INDICE=' + $idx".Replace("{W}", Q(bootWim)).Replace("{X}", Q(pastaArquivos)), 1800000));
             return (int)N(d, "INDICE");
         }
 
@@ -398,6 +423,9 @@ finally {
             if (Montador == null) new OpsReal().DesmontarIso(iso);
         }
 
+        public List<string> RestosAtualizacao = new List<string>();
+        public List<string> LimparAtualizacaoPendente() { var r = RestosAtualizacao.ToList(); RestosAtualizacao.Clear(); return r; }
+
         InfoParticao Achar(int numero) { var p = Disco.FirstOrDefault(x => x.Numero == numero); if (p == null) throw new Exception("Partição " + numero + " não existe."); return p; }
 
         public void Encolher(int disco, int particao, long novoTamanho)
@@ -472,7 +500,7 @@ finally {
         }
 
         public void SuspenderBitLocker(char letra) { Dorme(400); }
-        public int InjetarNoBootWim(string bootWim, string arquivoXml) { Dorme(4000); return 2; }
+        public int InjetarNoBootWim(string bootWim, string pastaArquivos) { Dorme(4000); return 2; }
 
         public void CopiarArquivo(string de, string para, Action<long> progresso, CancellationToken ct)
         {
